@@ -17,7 +17,7 @@ const context = {
 };
 vm.createContext(context);
 for (const file of [
-	"lib_hi03toolkit_1_0/lib_InputManager.js",
+	"lib_srbxtoolkit_1_0/lib_InputManager.js",
 	"superrailbuilderx/SRBXInputManager.js",
 ])
 	vm.runInContext(

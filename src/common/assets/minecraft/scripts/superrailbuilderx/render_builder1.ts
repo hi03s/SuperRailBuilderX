@@ -24,10 +24,10 @@ import { System } from "java.lang";
 import { WeakHashMap } from "java.util";
 import { Keyboard, Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
-import { ErrorLogger } from "../lib_hi03toolkit_1_0/lib_ErrorLogger";
+import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
-import { NGTOBuilderUtil } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtil";
-import { NGTOBuilderUtilClient } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtilClient";
+import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
+import { NGTOBuilderUtilClient } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtilClient";
 import {
 	SRBXApiCompat,
 	SRBXBuilderPoint,

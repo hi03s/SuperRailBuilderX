@@ -10,7 +10,7 @@ import { Entity } from "net.minecraft.entity";
 import { NBTTagCompound } from "net.minecraft.nbt";
 import { TileEntity } from "net.minecraft.tileentity";
 import { World } from "net.minecraft.world";
-import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompat";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { ErrorLogger } from "./lib_ErrorLogger";
 

@@ -4,7 +4,7 @@ import { NGTLog } from "jp.ngt.ngtlib.io";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBX_TOOLS, SRBX_TOOL_REQUESTS, toolIndex } from "./SRBXTools";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
-import { NGTOBuilderUtil } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtil";
+import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 
 export class SRBXToolSwitchServer {
 	/** Consume the server's handoff when a different tool starts its script. */

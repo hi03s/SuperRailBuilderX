@@ -1,7 +1,7 @@
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
 import { TileEntityLargeRailBase } from "jp.ngt.rtm.rail";
 import { RailMap, RailPosition } from "jp.ngt.rtm.rail.util";
-import { NGTOBuilderUtilClient } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtilClient";
+import { NGTOBuilderUtilClient } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtilClient";
 import {
 	SRBXApiCompat,
 	SRBXBuilderPoint,

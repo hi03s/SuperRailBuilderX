@@ -1,8 +1,9 @@
 # 開発者とローカルCodexの引継ぎ帳
 
-最終更新: 2026-10-24（ローカルCodex、main）
+最終更新: 2026-12-02（ローカルCodex、main）
 
 ## 現在の状態
+- NGTOBuilder2との同名ライブラリ競合回避のため、共通ツールキットと各ターゲットcompatを`lib_srbxtoolkit_1_0`へ改名。処理内容は変更せず、全importと生成includeを専用名へ統一。NGTOBuilder2同居の実機確認待ち。
 
 - SRBX **1.0.0**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、rtm-ts 0.12.0未改変の4ターゲット構成。AE v2.5.3以前とは互換性なし。
 - **2026-10-24、開発者から全問題の解決・実機確認完了の報告を受領済み。** AE/Kaizのシングル・マルチ、生成・分割・移動・接続カント/Undo・表示/再入場・ツール切り替え・版照合を含み、過去の再確認事項は完了扱い。
@@ -11,24 +12,23 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- ローカル成果物はSuperRailBuilderX-1.0.0.zipと配布用SuperRailBuilderX-v1.0.0.zip（134ファイル/351723 bytes、同一SHA、全件dist一致、XCF/JAR/class非同梱）。旧開発0.4.0 ZIPは削除。過去配布ZIPと両v1.0パッチJARは未変更。
-- 全4build、関連14テストスクリプト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`をライブラリ専用名対応で更新（134ファイル/351785 bytes、全件dist一致、233 include参照の存在確認、XCF/JAR/class非同梱）。`-v1.0.0.zip`など過去配布ZIPとパッチJARは未変更。
+- 2026-10-24時点で全4build、関連14テストスクリプト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは9ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
 
-- 2026-12-02 ローカルCodex: NGTOBuilder2との競合回避のため、参照ツールキットのフォルダ名と全参照をSRBX専用名へ変更する。処理内容は維持し、4ターゲットのビルドと開発ZIPを確認する。
-
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- ライブラリ改名版の開発ZIPで、NGTOBuilder2同居時のKaiz/AEのツール起動・カーソル描画・基本操作を実機確認する。クライアント/サーバー双方の旧SRBXを取り除き、同じ開発ZIPへ揃える。再発時は操作順・時刻とクライアントのlatest.log/クラッシュレポートを`logs/`へ格納して知らせる。
 
-- 開発者が1.0.0のActions結果・Draft本文とZIP/任意Kaiz JARを確認し、手動Publishを報告する。報告を受けてリリース作業を完了とする。実機の確認事項は残っていない。
+- 開発者が1.0.0のActions結果・Draft本文とZIP/任意Kaiz JARを確認し、手動Publishを報告する。報告を受けてリリース作業を完了とする。10月時点の実機確認事項は完了済み。
 - AE/Kaiz本体のSideOnly型宣言に関する上流連絡は開発者に任せる。SRBXの回避は実機確認済みで、リリースの阻害事項ではない。
 
 ## 次に行うこと
 
-1. 開発者から手動Publishの報告を受けたら1.0.0の公開完了を記録する。Actions失敗や追加確認の依頼があった場合だけ調査を再開する。
+1. 今回のライブラリ改名版はNGTOBuilder2同居で実機確認する。開発者から手動Publishの報告を受けたら1.0.0の公開完了を記録する。Actions失敗や追加確認の依頼があった場合だけ調査を再開する。
 2. 新しい不具合は操作順・時刻と新しいログで調査する。完了済みの実機確認を未完了として再掲しない。
 
 ## 双方向連絡
@@ -39,6 +39,7 @@
 - ユーザー作業中のbutton_template.xcf変更とgui_base.xcfは保持し、コミット/配布物へ含めない。
 
 ## 直近の完了
+- 2026-12-02 ローカルCodex: ライブラリを`lib_srbxtoolkit_1_0`へ改名。4ターゲットbuild、dispatch/input/GUI回帰、改名前後の処理同一性とZIP照合成功。開発ZIP更新、同居実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 
 - 2026-10-24 ローカルCodex: 全問題の実機確認完了と0.4.0公開済みを反映し、1.0.0の版表記・利用者向け本文・成果物を準備。全4build/関連回帰/ZIP照合成功。タグpush・Actions起動確認で停止し、手動Publish報告待ち。[10月履歴](history/CODEX_HISTORY_2026-10.md)。
 

@@ -3,7 +3,7 @@ import { Pos, RotatableBlockObject } from "./lib_RotatableBlockObject";
 import { RotatableBlockSet } from "./lib_RotatableBlockSet";
 import { BlockSetPlacement } from "./lib_BlockBuilder";
 import { World } from "net.minecraft.world";
-import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompat";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 import { Blocks } from "net.minecraft.init";
 
 export class RotatableBlockObjectMapper {

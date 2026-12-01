@@ -1,7 +1,7 @@
 import { BlockSet, NGTObject } from "jp.ngt.ngtlib.block";
 import { RotatableBlockSet } from "./lib_RotatableBlockSet";
 import { Quaternion } from "./lib_Quaternion";
-import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompat";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 import {
 	Block,
 	BlockButton,

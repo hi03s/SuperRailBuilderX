@@ -3,7 +3,7 @@ import { Entity } from "net.minecraft.entity";
 import { BezierCurve3D, Pos } from "./lib_BezierCurve3D";
 import { RailMap } from "jp.ngt.rtm.rail.util";
 import { Vec3 } from "jp.ngt.ngtlib.math";
-import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompat";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 
 export class BezierCollector {
 	private bezierHashMap: HashMap<Entity, BezierCurve3D[]>;

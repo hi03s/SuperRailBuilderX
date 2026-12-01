@@ -1,6 +1,6 @@
 import { DataMap } from "jp.ngt.rtm.modelpack.state";
 import { Keyboard } from "org.lwjgl.input";
-import { RTMApiCompatClient } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompatClient";
+import { RTMApiCompatClient } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompatClient";
 import { Arrays, HashMap } from "java.util";
 import { Entity } from "net.minecraft.entity";
 import { GL11 } from "org.lwjgl.opengl";
@@ -24,7 +24,7 @@ import { System } from "java.lang";
 import { NGTObject } from "jp.ngt.ngtlib.block";
 import { OpenGlHelper } from "net.minecraft.client.renderer";
 import { RailMap } from "jp.ngt.rtm.rail.util";
-import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_hi03toolkit_1_0/lib_RTMApiCompat";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 import { BezierCurve3D } from "./lib_BezierCurve3D";
 import { Invocable } from "javax.script";
 import {

@@ -3,6 +3,8 @@ const vm = require("vm");
 
 // Exercise the built dispatcher, including target priority and compat fallback.
 for (const file of [
+	"dist/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat.compat.js",
+	"dist/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompatClient.compat.js",
 	"dist/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat.compat.js",
 	"dist/assets/minecraft/scripts/srbx_patch/platform.compat.js",
 ]) {

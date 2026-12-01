@@ -3,7 +3,7 @@ import { Entity } from "net.minecraft.entity";
 import { RailMap } from "jp.ngt.rtm.rail.util";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
-import { NGTOBuilderUtilClient } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtilClient";
+import { NGTOBuilderUtilClient } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtilClient";
 
 export class SRBXRailHighlight {
 	private static reported = false;

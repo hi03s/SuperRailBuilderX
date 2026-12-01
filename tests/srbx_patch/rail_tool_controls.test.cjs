@@ -59,7 +59,7 @@ const context = vm.createContext({
 	RTMX_COMPAT_scripts_superrailbuilderx_SRBXApiCompat_1js5ute: {
 		SRBXApiCompat: compat,
 	},
-	RTMX_COMPAT_scripts_lib_hi03toolkit_1_0_lib_RTMApiCompat_102i8zl: {
+	RTMX_COMPAT_scripts_lib_srbxtoolkit_1_0_lib_RTMApiCompat_kz8t18: {
 		RTMApiCompat: { getRailYaw: (m, split, i) => (i / split) * 20 },
 	},
 	NGTOBuilderUtilClient: { getLookingPos: () => look },

@@ -5,8 +5,8 @@ import { ScriptExecuter } from "jp.ngt.rtm.modelpack";
 import { Entity } from "net.minecraft.entity";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
-import { ErrorLogger } from "../lib_hi03toolkit_1_0/lib_ErrorLogger";
-import { NGTOBuilderUtil } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtil";
+import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
+import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 
 import { SRBXCrossoverPlan } from "./SRBXCrossoverPlan";

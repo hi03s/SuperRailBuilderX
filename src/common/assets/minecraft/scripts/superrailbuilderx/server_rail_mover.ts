@@ -9,8 +9,8 @@ import { Entity } from "net.minecraft.entity";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
 import { NGTLog } from "jp.ngt.ngtlib.io";
-import { ErrorLogger } from "../lib_hi03toolkit_1_0/lib_ErrorLogger";
-import { NGTOBuilderUtil } from "../lib_hi03toolkit_1_0/lib_NGTOBuilderUtil";
+import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
+import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import {
 	RailCorePos,
 	SRBXApiCompat,

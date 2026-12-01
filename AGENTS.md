@@ -35,9 +35,9 @@
 
 ## スクリプトの配置とツールキット
 
-- `src/common/assets/minecraft/scripts/lib_hi03toolkit_1_0` 内のファイルはNGTOBuilder2と共有する参照専用ツールキットとして扱い、編集・機能追加しない。
+- `src/common/assets/minecraft/scripts/lib_srbxtoolkit_1_0` 内のファイルはNGTOBuilder2由来の参照専用ツールキットをSRBX専用名で配置したものとして扱い、編集・機能追加しない。
 - SuperRailBuilderXで編集・追加する共通スクリプトは、`src/common/assets/minecraft/scripts/superrailbuilderx` 内に格納する。
-- ツールキットの処理を変更または拡張する必要がある場合も、`lib_hi03toolkit_1_0` は変更せず、`superrailbuilderx` 内にラッパーまたは固有実装を作成する。
+- ツールキットの処理を変更または拡張する必要がある場合も、`lib_srbxtoolkit_1_0` は変更せず、`superrailbuilderx` 内にラッパーまたは固有実装を作成する。
 - multi-targetのためにターゲット固有compatが必要な場合に限り、共通宣言を上記の共通ディレクトリへ置き、実装を各ターゲットの `assets/minecraft/scripts/superrailbuilderx` 内へ置く。
 
 ## 操作設計
