@@ -22,6 +22,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: レール削除ツールと同じ選択操作でレール保護のON/OFFを切り替えるツールを追加する。locking系テクスチャを組み込み、新旧レール、保護状態別ハイライト、回帰/4build/開発ZIPを更新する。既存XCF変更は除外。
+
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
