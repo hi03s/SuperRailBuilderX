@@ -9,3 +9,12 @@
 - 実施検証: `pnpm build`（4ターゲット成功）、`pnpm test:runtime-dispatch`、`pnpm test:input`、`pnpm test:gui`。変更ファイルのPrettier確認は既存3ファイルの警告があり、開始時点でも同じ警告が出ることを確認した。その他の対象は整形成功。既知の型生成制約に従い`pnpm gen`は再実行せず、生成済み型を使用した。
 - `artifacts/SuperRailBuilderX-1.0.0.zip`を更新（134ファイル/351785 bytes、SHA-256 `e732df4922572c35a975eb5dc17f90313b74325421ed47ba3cbb4965411b3795`）。全内容がdistと一致し、233件のinclude参照先が存在、旧ライブラリ名のファイル/JS参照なし、最新readme一致、XCF/JAR/class/TS非同梱を確認した。過去配布ZIPとパッチJARは維持し、リリース操作は行っていない。
 - 未実施: MinecraftでのNGTOBuilder2同居試験。開発者へKaiz/AEでの起動・カーソル描画・基本操作を依頼する。旧SRBXを除去して両側を同じ開発ZIPへ揃え、再発時は操作順・時刻とクライアントlatest.log/クラッシュレポートを`logs/`へ格納して連絡する。
+
+## 2026-12-06 ローカルCodex: レール破壊防止とSRBX保護設定の調査
+
+- 開始コミット`afe6f4a`をpush後に調査。RTM 1.7.10.46/NGTLib 1.7.10.36、RTM 2.4.24-43/NGTLib 2.4.21-38、KaizPatchX 1.10.4、AE 2.5.4の実JARをJava8 javapで確認した。通常RTM/NGTLibの古いキャッシュ参照先は消失していたため、公式配布JARを調査用`.cache/rail-protection/`へ取得した。media CDNは403、edge CDNで取得成功。
+- 全構成でコアを対象としたUnbreakable判定と左クリック/BreakEvent取消を確認。1.7.10標準キーは破壊+右クリック編集禁止、1.12.2のレールはgetProhibitedAction=1により破壊だけ禁止。lock()単独では登録されず、ProtectionDataの保存とPacketProtectionの同期が必要。
+- SRBXの生成/整形成功時に公開APIで破壊のみの保護を追加可能。現状のSRBXに登録処理はない。自動分割の全コア、移動/分割/Undoでのレコード継承・除去、解除IDと既存保護の維持、ディメンションを含まない座標キーの制限を資料へ記載。通常RTMの生成/整形compat自体はunsupportedのため、API利用可能性と現在のツール対応を区別した。
+- 成果: `docs/research/rail-break-protection.md`、文書入口と引継ぎ帳を更新。JAR・逆アセンブル全文・検証用スクリプトは.cacheのみへ保存し、Gitへ含めない。SRBX本体・参照ツールキット・SRBXPatchは未変更。
+- 実施検証: 4構成のjavap出力と公開型APIの照合、SRBXの適用/Undo経路確認、`.cache/rail-protection/verify.cjs`による保護フラグ差・イベント取消・保存dirty化・パケット同期・対象名・セクション継承の静的照合成功、文書リンクと差分チェック。
+- 未実施: Minecraft実機でのCreative/Survival破壊・同期/再起動保存・キー解除・別ディメンション・SRBX生成/整形/Undo連携。調査文書のみのためbuildと開発ZIP更新は行わない。詳細と今後の設計判断は調査資料を参照する。
