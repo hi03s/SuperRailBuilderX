@@ -20,6 +20,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: 指定クラッシュ（10/18）とIDEで開かれた最新クラッシュ（12/06）を照合して原因を修正する。生成/分割/編集で素手破壊防止が有効との実機報告を反映し、必要な回帰・4build・開発ZIP更新を行う。既存XCF変更は保持・除外。
+
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
