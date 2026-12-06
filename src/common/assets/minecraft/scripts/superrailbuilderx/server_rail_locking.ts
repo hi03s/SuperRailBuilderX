@@ -40,7 +40,18 @@ function syncProtection(entity: EntityVehicle, player: EntityPlayer): void {
 	);
 	const locked: { [position: string]: boolean } = {};
 	for (let i = 0; i < cores.length; i++) {
-		const members = SRBXApiCompat.getRailProtectionCores(cores[i]);
+		let members = [cores[i]];
+		try {
+			members = SRBXApiCompat.getRailProtectionCores(cores[i]);
+		} catch (error) {
+			// Nearby groups may cross the loaded-chunk boundary. Display their
+			// representative's known state and continue syncing healthy rails.
+			// Mutation still requires the complete, validated group in process().
+			if (entity.ticksExisted % 100 === 0)
+				NGTLog.debug(
+					`[SuperRailBuilderX locking] display group incomplete: core=${SRBXApiCompat.getRailCorePos(cores[i]).join(",")}, error=${error}`,
+				);
+		}
 		if (
 			members.some((member) => {
 				const snapshot = SRBXRailProtection.capture(member);

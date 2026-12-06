@@ -1,5 +1,13 @@
 # 2026年12月の作業履歴
 
+## 2026-12-07 ローカルCodex: 不完全な近隣グループによる保護表示同期の全体停止を修正
+
+- 開始記録`25843cc`。latest-KaizPatch2.logにdisplay sync deferred: rail_group_changed_or_unloadedが繰り返され、切替result=okは成立していた。表示用の近隣112m検索で1グループの取得失敗が同期全体を中断していた。AEの強調表示は解決報告を受領したが、同じ共通処理を使うため同条件で波及し得ることを確認し同時対応。
+- 表示用グループ取得だけをレールごとにガードし、不完全グループは代表コアの既知の保護状態を表示して他レールの同期を続行。display group incomplete診断には代表コア座標と理由を記録する。ワールド変更時の全セクション検証・未ロード拒否は維持。
+- AE/Kaiz実compatのグループ取得処理と生成済みsyncProtectionを組み合わせ、不完全な隣接グループ→正常なロック済みグループの順でも同期が成立する回帰を追加。代表コア保護の表示維持、診断出力、カンマ区切り通信経由のJSON復元も確認。4ターゲットbuild、rail-locking/rail-protection/version-guard/runtime-dispatch成功。実機未実施。
+- ZIPを159ファイル/401700 bytesへ更新し全件dist一致、最新readme/スクリプト同梱、XCF/JAR/class/TS/作業中builder3非同梱を確認。SHA-256 `b6dd74e4e381045ad7ac2e5e61e133d79c58d5bcc3e6d8fdf681f758ec038818`。ユーザーの既存画像変更と原ログは保持しGitへ追加しない。
+- 両側ZIP更新後、Kaizの近隣ロック赤表示・ホバー濃い黄緑・解除後消灯を再確認する。AEも部分未ロードの長いレールが近隣にある条件で表示維持を確認可能。再発時は操作時刻と新しい両側latest.logをlogs/へ提出。
+
 ## 2026-12-07 ローカルCodex: Kaizの実行時API変換とAE保護表示の同期破損を修正
 
 - 開始記録`79e467a`。提出されたlatest-KaizPatch.logでgetRailProtectionCores内の未変換getWorldObj呼出を確認。SectionCore型への絞込で型生成のバニラ名変換が失われたため、絞込前にWorldを取得するよう変更。生成JSがfunc_145831_wを呼ぶことと、その実行時APIだけを持つ対象で正常動作することを回帰へ追加した。従来のソース単体モックは開発名も提供していたため、この実行時不具合を検出できていなかった。

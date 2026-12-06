@@ -259,6 +259,60 @@ for (const target of ["kaizpatch", "appleextended"]) {
 		);
 		resolver.getRailProtectionCores = sourceResolver;
 	}
+	// AE and Kaiz share display synchronization: a strict group-resolution
+	// failure must remain local to that nearby rail on both targets.
+	const missing = {
+		pos: [99, 2, 3],
+		getWorld: () => ({}),
+		getWorldObj: () => ({}),
+		getRailGroupCorePositions: () => ({
+			size: () => 1,
+			get: () => [99, 2, 3],
+		}),
+	};
+	let wire = "";
+	const displayApi = {
+		...api,
+		getLoadedRailCores: () => [missing, sectionA],
+		getRailProtectionCores: (value) =>
+			resolver.getRailProtectionCores(value),
+	};
+	const warnings = [];
+	const syncContext = vm.createContext({
+		SRBXApiCompat: displayApi,
+		SRBXRailProtection: { capture: () => nbt(true) },
+		NGTLog: { debug: (message) => warnings.push(message) },
+	});
+	for (const alias of server.match(/RTMX_COMPAT_\w+/g) || [])
+		syncContext[alias] = { SRBXApiCompat: displayApi };
+	vm.runInContext(fn(server, "syncProtection"), syncContext);
+	syncContext.syncProtection(
+		{
+			ticksExisted: 100,
+			field_70173_aa: 100,
+			getResourceState: () => ({
+				getDataMap: () => ({
+					getString: () => wire,
+					setString: (key, value) => {
+						wire = value.split(",")[0];
+					},
+				}),
+			}),
+		},
+		{},
+	);
+	const display = JSON.parse(decodeURIComponent(wire));
+	assert.equal(
+		display["1,2,3"],
+		true,
+		target + " syncs healthy locked rail despite missing neighbour",
+	);
+	assert.equal(
+		display["99,2,3"],
+		true,
+		target + " preserves representative's known protection",
+	);
+	assert.equal(warnings.length, 1, target + " logs incomplete display group");
 	resolver.getRailCoreAt = () => null;
 	assert.throws(
 		() => resolver.getRailProtectionCores(sectionA),
@@ -269,9 +323,15 @@ for (const target of ["kaizpatch", "appleextended"]) {
 
 // Native client protection records may remain stale after a server unlock.
 // All three highlight priorities must use the same authoritative snapshot.
+const incompleteCore = { pos: [9, 9, 9] };
 let locked = true;
 let synchronized = "";
-api.getLoadedRailCores = () => [core];
+api.getLoadedRailCores = () => [incompleteCore, core];
+api.getRailProtectionCores = (value) => {
+	if (value === incompleteCore)
+		throw new Error("rail_group_changed_or_unloaded");
+	return [value];
+};
 protection.capture = () => ({
 	getBoolean: () => locked,
 	func_74767_n: () => locked,
@@ -303,6 +363,11 @@ vm.runInContext(fn(client, "isLocked"), displayContext);
 for (const value of [true, false, true, false]) {
 	locked = value;
 	serverContext.syncProtection(displayEntity, {});
+	assert.equal(
+		JSON.parse(decodeURIComponent(synchronized))["1,2,3"] === true,
+		value,
+		"incomplete nearby group does not abort healthy rail synchronization",
+	);
 	assert.equal(
 		displayContext.isLocked(displayEntity, core),
 		value,

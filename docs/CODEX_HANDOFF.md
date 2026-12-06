@@ -23,7 +23,6 @@
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: KaizPatchのロック済み強調表示欠落をlatest-KaizPatch2.logから調査・修正する。AE強調表示は解決報告受領済み。
 
 
 
@@ -32,6 +31,8 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+
+- 2026-12-07、AEの保護切替・強調表示解決とKaizの切替成功を受領。Kaiz表示欠落は近隣の不完全グループが同期全体を中断する問題として修正。AEにも同じ波及性があるため共通処理で対応済み。最新ZIPでKaiz強調表示を再確認する。
 
 - 保護切替ツールで新旧レール、分岐片側選択時の全体反転、指定色の優先表示、他プレイヤーからの切替を実機確認する。異常時は操作手順と両側latest.logをlogs/へ提出する。
 - 撤去修正ZIPを両側へ入れ、新規敷設/既設旧形式の通常・自動分割・分岐でハイライト、GUI選択数1行、複数/分岐片側撤去と残存形状を再確認する。異常時は操作順・時刻、新しい両側latest.log/クラッシュレポートをlogs/へ提出。[手順](research/rail-delete-client-crash.md#再確認手順)。
@@ -55,6 +56,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: 不完全な近隣グループがあっても保護表示の同期を継続するよう修正。AE/Kaiz双方の波及回帰、4build/関連4テスト群/ZIP照合成功。AE既存表示の解決報告を反映。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Kaizの型絞込後API未変換とAEのDataMapカンマによるJSON欠落を修正。生成JSのSRG呼出実行/区切り通信回帰、4build/全17テスト群/ZIP照合成功。実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: AE/Kaiz保護切替を全物理セクション一括処理へ修正し、形状編集の自動再保護経路から分離。変更後検証/失敗時復元を追加。4build/17テスト群成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 保護解除後の赤表示残留に対し、サーバー保護状態を切替直後/1秒ごとに同期して全ハイライト判定を統一。4build/関連4テスト群/159ファイルZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
