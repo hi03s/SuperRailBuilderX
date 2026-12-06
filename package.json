@@ -13,6 +13,7 @@
 		"clean": "node -e \"['dist','generated','artifacts'].forEach(d=>require('fs').rmSync(d,{recursive:true,force:true}))\"",
 		"format": "prettier --write \"src/**/*.ts\"",
 		"format:check": "prettier --check \"src/**/*.ts\"",
+		"test:rail-protection": "node tests/srbx_patch/rail_protection.test.cjs && node tests/srbx_patch/rail_protection_session.test.cjs",
 		"test:rail-patch": "node tests/srbx_patch/patch_source.test.cjs",
 		"test:runtime-dispatch": "node tests/srbx_patch/runtime_dispatch.test.cjs",
 		"test:dedicated-server": "node tests/srbx_patch/dedicated_server_interop.test.cjs",

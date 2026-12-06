@@ -1,3 +1,4 @@
+import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXPlatformGeometry } from "./SRBXPlatformGeometry";
 import { TileEntityLargeRailBase } from "jp.ngt.rtm.rail";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
@@ -262,6 +263,7 @@ function processRequest(
 }
 
 function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
+	SRBXRailProtectionSession.retry();
 	void scriptExecuter;
 	entity.rotationYaw = 0;
 	const dataMap = entity.getResourceState().getDataMap();
@@ -312,7 +314,10 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 	);
 	if (!request) return;
 	try {
-		const result = processRequest(entity, host, request);
+		const result = SRBXRailProtectionSession.run(
+			SRBXApiCompat.getWorld(entity),
+			() => processRequest(entity, host, request),
+		);
 		dataMap.setString("platformBuilderResult", result, 1);
 		const updatedCanUndo = undoRecords.get(entity) !== null;
 		if (dataMap.getBoolean("platformBuilderCanUndo") !== updatedCanUndo)

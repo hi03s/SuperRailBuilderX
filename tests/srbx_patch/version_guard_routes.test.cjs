@@ -127,6 +127,7 @@ function fixture(onUpdateScript) {
 		processRequest: forbidden,
 		process: forbidden,
 		SRBXApiCompat: compat,
+		SRBXRailProtectionSession: { retry() {}, run(_, action) { return action(); }, touchPositions() {} },
 	});
 	for (const alias of (switchScript + onUpdateScript).match(
 		/RTMX_COMPAT_\w+/g,

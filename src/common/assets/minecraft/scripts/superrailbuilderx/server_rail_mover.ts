@@ -1,3 +1,4 @@
+import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
 import { ScriptExecuter } from "jp.ngt.rtm.modelpack";
@@ -820,6 +821,7 @@ function applyRequest(
 				}
 				return `partial_target_${i}:${result}:rollback_${rollback}`;
 			}
+			SRBXRailProtectionSession.touchPositions(world, updatedCores);
 			sendClientChanges(dataMap, updatedCores, removedRails);
 			NGTLog.debug(
 				`[SuperRailBuilderX RailPosition] connected endpoint apply failed: target=${i}, applied=${i}, result=${result}`,
@@ -841,6 +843,7 @@ function applyRequest(
 		}
 	}
 	if (operations.length > 0) undoRecords.put(entity, { operations });
+	SRBXRailProtectionSession.touchPositions(world, updatedCores);
 	sendClientChanges(dataMap, updatedCores, removedRails);
 	NGTLog.debug(
 		`[SuperRailBuilderX RailPosition] endpoint undo recorded: operations=${operations.length}`,
@@ -849,6 +852,7 @@ function applyRequest(
 }
 
 function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
+	SRBXRailProtectionSession.retry();
 	entity.rotationYaw = 0;
 	const dataMap = entity.getResourceState().getDataMap();
 	let host = hosts.get(entity) || SRBXToolSwitchServer.restoreHost(entity);
@@ -898,7 +902,10 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 	);
 	if (request) {
 		try {
-			const result = applyRequest(entity, host, request);
+			const result = SRBXRailProtectionSession.run(
+				SRBXApiCompat.getWorld(entity),
+				() => applyRequest(entity, host, request),
+			);
 			dataMap.setString("applyResult", result, 1);
 			NGTLog.debug(
 				`[SuperRailBuilderX RailPosition] request completed: action=${request.action || "move"}, mode=${request.action === "undo" ? "undo" : request.mode || "endpoint"}, result=${result}`,

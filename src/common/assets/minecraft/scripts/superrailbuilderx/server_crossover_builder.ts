@@ -1,3 +1,4 @@
+import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
@@ -36,6 +37,7 @@ function process(
 	return result.status;
 }
 function onUpdate(entity: EntityVehicle, executer: ScriptExecuter): void {
+	SRBXRailProtectionSession.retry();
 	void executer;
 	entity.rotationYaw = 0;
 	const d = entity.getResourceState().getDataMap();
@@ -76,8 +78,16 @@ function onUpdate(entity: EntityVehicle, executer: ScriptExecuter): void {
 	if (!request) return;
 	try {
 		NGTOBuilderUtil.resetJsonData(d, "crossoverBuilderClientUpdate");
-		const status = process(entity, host, request),
+		const status = SRBXRailProtectionSession.run(
+				SRBXApiCompat.getWorld(entity),
+				() => process(entity, host, request),
+			),
 			update = SRBXApiCompat.consumeLastBranchClientUpdate();
+		if (update)
+			SRBXRailProtectionSession.touchPositions(
+				SRBXApiCompat.getWorld(entity),
+				update.refreshed.map((rail) => rail.core),
+			);
 		if (update)
 			NGTOBuilderUtil.sendJsonData(
 				d,

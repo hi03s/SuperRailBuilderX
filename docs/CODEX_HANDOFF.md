@@ -3,7 +3,7 @@
 最終更新: 2026-12-06（ローカルCodex、main）
 
 ## 現在の状態
-- RTM/Kaiz/AEのNGTLib破壊防止機構とSRBXからの設定可否を調査済み。公開APIで破壊のみの保護を設定可能だが、コアごとの登録・移動/分割/Undo・解除ID・既存保護・別ディメンション同座標の扱いが必要。実装は未変更。[調査](research/rail-break-protection.md)。
+- SRBXのサーバー処理で生成/編集した物理コアを、変更した隣接レールを含めて破壊保護する実装を追加。SRBX編集は全プレイヤー可、未編集既設は維持。移動/分割/Undoの整理・同期再試行に対応。NGTLibの別ディメンション同座標への保護波及は上流制約として残る。[資料](research/rail-break-protection.md)。
 - NGTOBuilder2との同名ライブラリ競合回避のため、共通ツールキットと各ターゲットcompatを`lib_srbxtoolkit_1_0`へ改名。処理内容は変更せず、全importと生成includeを専用名へ統一。NGTOBuilder2同居の実機確認待ち。
 
 - SRBX **1.0.0**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、rtm-ts 0.12.0未改変の4ターゲット構成。AE v2.5.3以前とは互換性なし。
@@ -24,7 +24,7 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
-- 生成/整形へのプロテクト導入は未実装。導入する場合は破壊のみの保護、解除キーID、対象範囲と移動/Undoでの継承、別ディメンション同座標の競合方針を決める。[調査](research/rail-break-protection.md)。
+- 保護機能の実機確認待ち。Kaiz/AEの両側を同一開発ZIPへ揃え、通常クリック破壊防止・他プレイヤーのSRBX編集・隣接カント・自動分割全区間・移動/Undo/再起動保存を確認する。再発は操作順と時刻、latest.logをlogs/へ提出する。
 - ライブラリ改名版の開発ZIPで、NGTOBuilder2同居時のKaiz/AEのツール起動・カーソル描画・基本操作を実機確認する。クライアント/サーバー双方の旧SRBXを取り除き、同じ開発ZIPへ揃える。再発時は操作順・時刻とクライアントのlatest.log/クラッシュレポートを`logs/`へ格納して知らせる。
 
 - 開発者が1.0.0のActions結果・Draft本文とZIP/任意Kaiz JARを確認し、手動Publishを報告する。報告を受けてリリース作業を完了とする。10月時点の実機確認事項は完了済み。
@@ -43,6 +43,7 @@
 - ユーザー作業中のbutton_template.xcf変更とgui_base.xcfは保持し、コミット/配布物へ含めない。
 
 ## 直近の完了
+- 2026-12-06 ローカルCodex: 全編集要求の物理コア差分と明示更新先へ破壊保護を追加。保護/セッション回帰成功、実機確認待ち。撤去ツール追加は続行中。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: RTM両版・Kaiz・AEの実JARで手動破壊防止を確認し、SRBXの公開APIによる保護設定案を整理。静的照合成功、実装/実機試験なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-02 ローカルCodex: ライブラリを`lib_srbxtoolkit_1_0`へ改名。4ターゲットbuild、dispatch/input/GUI回帰、改名前後の処理同一性とZIP照合成功。開発ZIP更新、同居実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 

@@ -1,3 +1,4 @@
+import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
@@ -59,6 +60,7 @@ function processRequest(
 }
 
 function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
+	SRBXRailProtectionSession.retry();
 	void scriptExecuter;
 	entity.rotationYaw = 0;
 	const dataMap = entity.getResourceState().getDataMap();
@@ -110,8 +112,16 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 	if (!request) return;
 	try {
 		NGTOBuilderUtil.resetJsonData(dataMap, "railSplitterClientUpdate");
-		const result = processRequest(entity, host, request);
+		const result = SRBXRailProtectionSession.run(
+			SRBXApiCompat.getWorld(entity),
+			() => processRequest(entity, host, request),
+		);
 		const clientUpdate = SRBXApiCompat.consumeLastSplitClientUpdate();
+		if (clientUpdate)
+			SRBXRailProtectionSession.touchPositions(
+				SRBXApiCompat.getWorld(entity),
+				clientUpdate.refreshed.map((rail) => rail.core),
+			);
 		if (clientUpdate)
 			NGTOBuilderUtil.sendJsonData(
 				dataMap,

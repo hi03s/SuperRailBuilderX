@@ -77,6 +77,7 @@ const ctx = vm.createContext({
 		resetJsonData: (d, k) => delete d[k],
 		sendJsonData: (d, k, v) => (d[k] = JSON.parse(JSON.stringify(v))),
 	},
+	SRBXRailProtectionSession: { touchPositions() {} },
 });
 ctx[source.match(/(RTMX_COMPAT_\w+)\.SRBXApiCompat/)[1]] = {
 	SRBXApiCompat: api,

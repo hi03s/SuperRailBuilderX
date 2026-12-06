@@ -1,3 +1,4 @@
+import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
@@ -144,6 +145,7 @@ function processRequest(
 }
 
 function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
+	SRBXRailProtectionSession.retry();
 	void scriptExecuter;
 	entity.rotationYaw = 0;
 	const dataMap = entity.getResourceState().getDataMap();
@@ -194,7 +196,10 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 	);
 	if (!request) return;
 	try {
-		const result = processRequest(entity, host, request);
+		const result = SRBXRailProtectionSession.run(
+			SRBXApiCompat.getWorld(entity),
+			() => processRequest(entity, host, request),
+		);
 		dataMap.setString("builder1Result", result, 1);
 		const updatedCanUndo = undoRecords.get(entity) !== null;
 		if (dataMap.getBoolean("builder1CanUndo") !== updatedCanUndo)
