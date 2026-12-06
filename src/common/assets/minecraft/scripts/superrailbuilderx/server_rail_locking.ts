@@ -29,6 +29,38 @@ export type RailLockRequest = { action: "toggle"; targets: RailLockTarget[] };
 
 const hosts: WeakHashMap<Entity, EntityPlayer> = new WeakHashMap();
 
+/** Send authoritative display state; native client protection data can lag. */
+function syncProtection(entity: EntityVehicle, player: EntityPlayer): void {
+	const position = SRBXApiCompat.getPlayerPosition(player);
+	const cores = SRBXApiCompat.getLoadedRailCores(
+		SRBXApiCompat.getWorld(entity),
+		position[0],
+		position[2],
+		112,
+	);
+	const locked: { [position: string]: boolean } = {};
+	for (let i = 0; i < cores.length; i++) {
+		const snapshot = SRBXRailProtection.capture(cores[i]);
+		if (snapshot && snapshot.getBoolean("Unbreakable"))
+			locked[SRBXApiCompat.getRailCorePos(cores[i]).join(",")] = true;
+	}
+	const data = entity.getResourceState().getDataMap();
+	const json = JSON.stringify(locked);
+	if (data.getString("railLockingStates") !== json)
+		data.setString("railLockingStates", json, 1);
+}
+
+function refreshProtection(entity: EntityVehicle, player: EntityPlayer): void {
+	try {
+		syncProtection(entity, player);
+	} catch (error) {
+		if (entity.ticksExisted % 100 === 0)
+			NGTLog.debug(
+				`[SuperRailBuilderX locking] display sync deferred: ${error}`,
+			);
+	}
+}
+
 function process(
 	entity: EntityVehicle,
 	player: EntityPlayer,
@@ -143,6 +175,7 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		return;
 	}
 	if (SRBXToolSwitchServer.update(entity, host)) return;
+	if (entity.ticksExisted % 20 === 0) refreshProtection(entity, host);
 	const request = NGTOBuilderUtil.getJsonData<RailLockRequest>(
 		dataMap,
 		"railLockingRequest",
@@ -153,6 +186,7 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 			SRBXApiCompat.getWorld(entity),
 			() => process(entity, host!, request),
 		);
+		refreshProtection(entity, host);
 		dataMap.setString("railLockingResult", result, 1);
 		NGTLog.debug(
 			`[SuperRailBuilderX locking] result=${result}, selected=${request.targets.length}`,

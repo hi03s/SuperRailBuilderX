@@ -137,4 +137,51 @@ const status = serverContext.process(
 );
 assert.equal(status, "ok");
 assert.equal(toggles, 1, "a switch core toggles once for both RailMaps");
+
+// Native client protection records may remain stale after a server unlock.
+// All three highlight priorities must use the same authoritative snapshot.
+let locked = true;
+let synchronized = "";
+api.getLoadedRailCores = () => [core];
+protection.capture = () => ({
+	getBoolean: () => locked,
+	func_74767_n: () => locked,
+});
+const displayEntity = {
+	getResourceState: () => ({
+		getDataMap: () => ({
+			getString: () => synchronized,
+			setString: (key, value) => {
+				synchronized = value;
+			},
+		}),
+	}),
+};
+vm.runInContext(fn(server, "syncProtection"), serverContext);
+const displayStates = new Map();
+displayStates.put = displayStates.set.bind(displayStates);
+const displayContext = vm.createContext({
+	protectionStates: displayStates,
+	SRBXApiCompat: api,
+	reportLookupError: (error) => {
+		throw error;
+	},
+});
+for (const alias of client.match(/RTMX_COMPAT_\w+/g) || [])
+	displayContext[alias] = { SRBXApiCompat: api };
+vm.runInContext(fn(client, "isLocked"), displayContext);
+for (const value of [true, false, true, false]) {
+	locked = value;
+	serverContext.syncProtection(displayEntity, {});
+	assert.equal(
+		displayContext.isLocked(displayEntity, core),
+		value,
+		"initial lock, unlock and another player's changes refresh display",
+	);
+}
+assert(
+	!client.includes("SRBXRailProtection.isLocked"),
+	"no stale native client read",
+);
+assert(server.includes("refreshProtection(entity, host)"));
 console.log("Rail locking controls and core-level toggle passed");

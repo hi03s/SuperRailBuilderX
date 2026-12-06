@@ -1,4 +1,3 @@
-import { SRBXRailProtection } from "./SRBXRailProtection";
 import { SRBXRailHighlight } from "./SRBXRailHighlight";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
@@ -43,6 +42,34 @@ type Candidate = RailLockTarget & {
 type Resolved = { core: TileEntityLargeRailCore; map: RailMap };
 type State = { selected: Candidate[]; awaiting: boolean };
 const states: WeakHashMap<EntityVehicle, State> = new WeakHashMap();
+const protectionStates: WeakHashMap<
+	EntityVehicle,
+	{ json: string; locked: { [position: string]: boolean } }
+> = new WeakHashMap();
+
+function isLocked(
+	entity: EntityVehicle,
+	core: TileEntityLargeRailCore,
+): boolean {
+	const json = entity
+		.getResourceState()
+		.getDataMap()
+		.getString("railLockingStates");
+	let snapshot = protectionStates.get(entity);
+	if (!snapshot || snapshot.json !== json) {
+		let locked: { [position: string]: boolean } = {};
+		try {
+			if (json) locked = JSON.parse(json);
+		} catch (error) {
+			reportLookupError(error);
+		}
+		snapshot = { json, locked };
+		protectionStates.put(entity, snapshot);
+	}
+	return (
+		snapshot.locked[SRBXApiCompat.getRailCorePos(core).join(",")] === true
+	);
+}
 let keys: InputManager;
 let body: Parts;
 
@@ -118,7 +145,7 @@ function findCandidate(entity: EntityVehicle, pt: number): Candidate | null {
 				railKey,
 				mapIndex,
 				position,
-				locked: SRBXRailProtection.isLocked(core),
+				locked: isLocked(entity, core),
 			};
 		}
 	}
@@ -281,7 +308,7 @@ function renderHighlights(
 		);
 		for (let i = 0; i < cores.length; i++) {
 			const core = cores[i];
-			if (!core || !SRBXRailProtection.isLocked(core)) continue;
+			if (!core || !isLocked(entity, core)) continue;
 			const railKey = SRBXApiCompat.getRailPositionCandidateKey(core);
 			const maps = SRBXApiCompat.getRailMapsForTool(core);
 			for (let mapIndex = 0; mapIndex < maps.length; mapIndex++) {
@@ -298,7 +325,7 @@ function renderHighlights(
 				entity,
 				pt,
 				value.map,
-				SRBXRailProtection.isLocked(value.core)
+				isLocked(entity, value.core)
 					? COLOR_SELECTED_LOCKED
 					: COLOR_SELECTED_UNLOCKED,
 			);
