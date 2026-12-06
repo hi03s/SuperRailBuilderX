@@ -2,10 +2,13 @@ import { ModelPackManager } from "jp.ngt.rtm.modelpack";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import { GlStateManager } from "net.minecraft.client.renderer";
 import {
+	TileEntityLargeRailBase,
 	TileEntityLargeRailCore,
 	TileEntityLargeRailSwitchCore,
 } from "jp.ngt.rtm.rail";
 import { RailPosition } from "jp.ngt.rtm.rail.util";
+import { EntityPlayer } from "net.minecraft.entity.player";
+import { BlockPos } from "net.minecraft.util.math";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { WeakHashMap } from "java.util";
 import {
@@ -21,6 +24,21 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 /** AppleExtended v2.5.3 exposes logical-rail APIs and automatic section rails. */
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getRailCoreAt(
+		world: net.minecraft.world.World,
+		x: number,
+		y: number,
+		z: number,
+	): TileEntityLargeRailCore | null {
+		if (!world) return null;
+		const tile = world.getTileEntity(new BlockPos(x, y, z));
+		return tile instanceof TileEntityLargeRailBase
+			? tile.getRailCore()
+			: null;
+	}
+	static getPlayerPosition(player: EntityPlayer): [number, number, number] {
+		return [player.posX, player.posY, player.posZ];
+	}
 	static getToolModel(entity: unknown): string {
 		return (entity as jp.ngt.rtm.entity.vehicle.EntityVehicle)
 			.getResourceState()

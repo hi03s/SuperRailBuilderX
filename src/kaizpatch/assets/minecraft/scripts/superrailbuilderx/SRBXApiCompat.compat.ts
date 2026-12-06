@@ -175,6 +175,21 @@ declare const Packages: {
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getRailCoreAt(
+		world: net.minecraft.world.World,
+		x: number,
+		y: number,
+		z: number,
+	): TileEntityLargeRailCore | null {
+		if (!world || !world.blockExists(x, y, z)) return null;
+		const tile = world.getTileEntity(x, y, z);
+		return tile instanceof TileEntityLargeRailBase
+			? tile.getRailCore()
+			: null;
+	}
+	static getPlayerPosition(player: EntityPlayer): [number, number, number] {
+		return [player.posX, player.posY, player.posZ];
+	}
 	static getToolModel(entity: unknown): string {
 		return (
 			entity as jp.ngt.rtm.entity.vehicle.EntityVehicle

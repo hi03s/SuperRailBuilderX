@@ -96,6 +96,35 @@ export class SRBXRailProtection {
 		return data ? (data.copy() as NBTTagCompound) : null;
 	}
 
+	static isLocked(core: TileEntityLargeRailCore): boolean {
+		const context = SRBXRailProtectionCompat.clientContext(core, false);
+		if (!context) return false;
+		const data = SRBXRailProtectionCompat.read(context.name);
+		return !!(data && data.getBoolean("Unbreakable"));
+	}
+
+	static isExternallyLocked(core: TileEntityLargeRailCore): boolean {
+		const context = SRBXRailProtectionCompat.context(core, false);
+		if (!context) return false;
+		const data = SRBXRailProtectionCompat.read(context.name);
+		return !!(data && data.getBoolean("Unbreakable") && !this.owned(data));
+	}
+
+	static toggle(
+		core: TileEntityLargeRailCore,
+	): "locked" | "unlocked" | "external" {
+		const context = SRBXRailProtectionCompat.context(core, false);
+		if (!context) return "external";
+		const previous = SRBXRailProtectionCompat.read(context.name);
+		if (previous && previous.getBoolean("Unbreakable")) {
+			if (!this.owned(previous)) return "external";
+			this.remove(core);
+			return "unlocked";
+		}
+		this.protect(core);
+		return "locked";
+	}
+
 	/** Restore transaction state after the original core has been restored. */
 	static restore(
 		core: TileEntityLargeRailCore,

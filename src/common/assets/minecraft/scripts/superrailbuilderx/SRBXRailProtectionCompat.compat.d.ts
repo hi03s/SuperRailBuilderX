@@ -7,6 +7,10 @@ export declare class SRBXRailProtectionCompat {
 		core: TileEntityLargeRailCore,
 		allowRemoved: boolean,
 	): { name: string; dimension: number } | null;
+	static clientContext(
+		core: TileEntityLargeRailCore,
+		allowRemoved: boolean,
+	): { name: string; dimension: number } | null;
 	static read(name: string): NBTTagCompound | null;
 	static write(name: string, data: NBTTagCompound | null): void;
 	static getWorldCores(world: World): TileEntityLargeRailCore[];

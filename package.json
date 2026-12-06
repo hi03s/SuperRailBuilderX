@@ -14,6 +14,7 @@
 		"format": "prettier --write \"src/**/*.ts\"",
 		"format:check": "prettier --check \"src/**/*.ts\"",
 		"test:rail-delete": "node tests/srbx_patch/rail_delete_transaction.test.cjs && node tests/srbx_patch/appleextended_delete_version.test.cjs && node tests/srbx_patch/rail_delete_controls.test.cjs && node tests/srbx_patch/rail_delete_runtime.test.cjs",
+		"test:rail-locking": "node tests/srbx_patch/rail_locking_controls.test.cjs",
 		"test:rail-protection": "node tests/srbx_patch/rail_protection.test.cjs && node tests/srbx_patch/rail_protection_session.test.cjs",
 		"test:rail-patch": "node tests/srbx_patch/patch_source.test.cjs",
 		"test:runtime-dispatch": "node tests/srbx_patch/runtime_dispatch.test.cjs",

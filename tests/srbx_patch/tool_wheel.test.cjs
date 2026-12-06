@@ -24,6 +24,7 @@ assert.deepEqual(
 		"渡り線生成",
 		"組ホーム",
 		"レール撤去",
+		"レール保護",
 	],
 );
 const alias = "RTMX_COMPAT_scripts_superrailbuilderx_SRBXApiCompat_1js5ute";
@@ -179,8 +180,9 @@ function setup() {
 	};
 }
 let s = setup();
-assert.equal(s.context.SRBX_TOOLS.length, 10);
+assert.equal(s.context.SRBX_TOOLS.length, 11);
 assert.equal(s.context.toolIndex("SuperRailBuilderX_RailDelete"), 9);
+assert.equal(s.context.toolIndex("SuperRailBuilderX_RailLocking"), 10);
 assert.equal(s.context.toolIndex("SuperRailBuilderX_PlatformBuilder"), 8);
 assert.equal(s.context.toolIndex("SuperRailBuilderX_builder2"), 1);
 for (let i = 0; i < s.context.SRBX_TOOLS.length; i++) {
@@ -197,7 +199,7 @@ assert.equal(switchTarget(s), undefined, "TAB press does not switch");
 screen.func_73863_a(200, 150, 0);
 screen.func_73869_a("", "LEFT");
 screen.func_73863_a(200, 150, 0);
-assert.equal(s.selected(), 9, "Left wraps to the last tool");
+assert.equal(s.selected(), 10, "Left wraps to the last tool");
 screen.func_73869_a("", "RIGHT");
 screen.func_73863_a(200, 150, 0);
 assert.equal(s.selected(), 0, "Right wraps to the first tool");
@@ -225,16 +227,16 @@ assert.equal(
 );
 s = setup();
 screen = s.open();
-screen.func_73863_a(286, 200, 0);
+screen.func_73863_a(299, 164, 0);
 assert.equal(s.selected(), 3, "Mouse selects clockwise rail mover sector");
 s.held.delete("TAB");
 screen.func_73876_c();
 assert.equal(switchTarget(s), "SuperRailBuilderX_RailMover");
 s = setup();
 screen = s.open();
-screen.func_73864_a(286, 200, 1);
+screen.func_73864_a(299, 164, 1);
 assert.equal(s.mc.field_71462_r, screen, "Right click does not confirm");
-screen.func_73864_a(286, 200, 0);
+screen.func_73864_a(299, 164, 0);
 assert.equal(
 	switchTarget(s),
 	"SuperRailBuilderX_RailMover",
@@ -251,7 +253,7 @@ assert(
 s = setup();
 s.compat.getToolModel = () => "SuperRailBuilderX_CantFormatter";
 screen = s.open();
-screen.func_73863_a(286, 200, 0);
+screen.func_73863_a(299, 164, 0);
 assert.equal(s.selected(), 3);
 screen.func_73863_a(205, 155, 0);
 assert.equal(

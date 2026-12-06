@@ -21,6 +21,20 @@ export class SRBXRailProtectionCompat {
 			dimension: world.provider.getDimension(),
 		};
 	}
+	static clientContext(
+		core: TileEntityLargeRailCore,
+		allowRemoved: boolean,
+	): { name: string; dimension: number } | null {
+		if (!core) return null;
+		const world = core.getWorld();
+		if (!world) return null;
+		const current = world.getTileEntity(core.getPos()) as unknown;
+		if (!allowRemoved && current !== core) return null;
+		return {
+			name: `TileEntity:${core.getPos().toString()}`,
+			dimension: world.provider.getDimension(),
+		};
+	}
 
 	static getWorldCores(world: World): TileEntityLargeRailCore[] {
 		const result: TileEntityLargeRailCore[] = [];

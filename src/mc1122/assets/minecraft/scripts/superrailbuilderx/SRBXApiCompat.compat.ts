@@ -11,6 +11,21 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 import { GlStateManager } from "net.minecraft.client.renderer";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getRailCoreAt(
+		world: net.minecraft.world.World,
+		x: number,
+		y: number,
+		z: number,
+	): TileEntityLargeRailCore | null {
+		if (!world) return null;
+		const tile = world.getTileEntity(new BlockPos(x, y, z));
+		return tile instanceof TileEntityLargeRailBase
+			? tile.getRailCore()
+			: null;
+	}
+	static getPlayerPosition(player: EntityPlayer): [number, number, number] {
+		return [player.posX, player.posY, player.posZ];
+	}
 	static usesMountedToolHost(): boolean {
 		return false;
 	}

@@ -91,6 +91,13 @@ export class SRBXApiCompat {
 	static getRider(entity: unknown): Entity | null;
 	static getRidingEntity(entity: unknown): Entity | null;
 	static getWorld(entity: unknown): World;
+	static getRailCoreAt(
+		world: World,
+		x: number,
+		y: number,
+		z: number,
+	): TileEntityLargeRailCore | null;
+	static getPlayerPosition(player: EntityPlayer): [number, number, number];
 	static getTileEntity(
 		world: World,
 		x: number,
