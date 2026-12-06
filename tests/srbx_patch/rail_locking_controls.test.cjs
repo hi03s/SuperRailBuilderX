@@ -6,6 +6,47 @@ const root =
 	"dist/assets/minecraft/scripts/superrailbuilderx/";
 const client = fs.readFileSync(root + "render_rail_locking.js", "utf8");
 const server = fs.readFileSync(root + "server_rail_locking.js", "utf8");
+// A wheel entry alone cannot spawn a tool: RTM needs the matching vehicle model.
+const path = require("path");
+const dist = path.resolve(root, "../../../..");
+const model = JSON.parse(
+	fs.readFileSync(
+		path.join(dist, "json/ModelVehicle_SuperRailBuilderX_RailLocking.json"),
+		"utf8",
+	),
+);
+assert.equal(model.name, "SuperRailBuilderX_RailLocking");
+assert.equal(
+	model.model.rendererPath,
+	"scripts/superrailbuilderx/render_rail_locking.js",
+);
+assert.equal(
+	model.serverScriptPath,
+	"scripts/superrailbuilderx/server_rail_locking.js",
+);
+assert.equal(
+	model.buttonTexture,
+	"textures/superrailbuilderx/button_locking.png",
+);
+assert.equal(
+	model.customIconTexture,
+	"textures/superrailbuilderx/icon_locking.png",
+);
+const assets = path.join(dist, "assets/minecraft");
+for (const ref of [
+	"models/" + model.model.modelFile,
+	model.model.rendererPath,
+	model.serverScriptPath,
+	model.buttonTexture,
+	model.customIconTexture,
+	...model.model.textures.map((texture) => texture[1]),
+])
+	assert(
+		fs.existsSync(path.join(assets, ref)),
+		"Missing model resource: " + ref,
+	);
+for (const texture of model.model.textures)
+	assert.equal(texture[1], "textures/superrailbuilderx/locking.png");
 assert(client.includes('keys.register("clear", Keyboard.KEY_C'));
 for (const color of ["ff66aa", "99cc33", "cc3377", "668800", "ff3333"])
 	assert(client.includes('"' + color + '"'), "locking color " + color);

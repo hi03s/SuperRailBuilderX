@@ -23,7 +23,6 @@
 
 ## 作業中
 
-- 2026-12-06 ローカルCodex: 保護切替ツールのモデル実装漏れを修正。削除ツールとの登録・描画・テクスチャ参照を照合し、回帰確認と開発ZIP更新を行う。
 
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
@@ -51,6 +50,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-06 ローカルCodex: 保護切替ツールの欠落していた車両モデルJSONを追加し、locking画像・クライアント/サーバーの登録を接続。4build/関連3テスト群/159ファイルZIP照合成功。実機起動・表示待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: レール保護切替ツールを追加。分岐をコア単位で反転し、新旧形式/保護状態別ハイライト、lockingテクスチャに対応。4build/全17テスト群/ZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: レール削除ツールへCキーの選択クリアと赤系ハイライトを追加。4build/全16テスト群/ZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 新旧レールの撤去拒否を撤回し、残存側/復元の版保持、既存ハイライト流用、GUI選択数だけの表示を実装。4build/全16テスト群/ZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

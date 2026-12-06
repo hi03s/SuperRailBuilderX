@@ -1,5 +1,12 @@
 # 2026年12月の作業履歴
 
+## 2026-12-06 ローカルCodex: 保護切替ツールの車両モデル定義漏れを修正
+
+- 開始記録`dde3788`をpush後に着手。前回はツールホイールにRailLockingを登録した一方、RTMが実体を生成するModelVehicle JSONを追加していなかった。スクリプトや画像の存在確認だけでは登録漏れを検出できていなかった。
+- 削除ツールを基準に`ModelVehicle_SuperRailBuilderX_RailLocking.json`を追加。既存builder1.mqoを使用し、mat1/mat2へlocking.pngを割当。button_locking/icon_lockingとrender_rail_locking/server_rail_lockingを接続した。
+- 保護ツール回帰へ、ビルド済みモデルJSONの名前・各参照の接続・実ファイル存在確認を追加。4ターゲットbuild、rail-locking/input/model-lookupテスト群、変更ファイルPrettier、差分確認成功。model-lookupは初回Java 21指定で失敗後、JAVA8_HOMEへ既存JDK 8を指定して成功。
+- 開発ZIP更新: 159ファイル/400156 bytes、SHA-256 `b52cad49b037bf704c02ad843bd5a4e6dd88ef2a08ddf11c3663b49475302f4c`。全件dist一致、モデルJSON同梱、XCF/JAR/class/TS/builder3非同梱。既存ユーザー画像変更は保持しコミット対象外。Minecraft実機の起動・表示は未実施。両側の旧開発ZIPを置き換え、保護ツールのアイテム表示・ホイールからの切替・本体テクスチャ・操作を確認する。
+
 ## 2026-12-02 ローカルCodex: NGTOBuilder2とのライブラリ競合回避
 
 - 開発者の依頼により、共通・KaizPatch・mc1710・mc1122の計24ツールキットファイルを`lib_hi03toolkit_1_0`から`lib_srbxtoolkit_1_0`へ移動。AppleExtendedは従来どおりmc1122 compatへのフォールバックを使用する。
