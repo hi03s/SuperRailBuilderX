@@ -23,6 +23,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: 保護切替ツールのモデル実装漏れを修正。削除ツールとの登録・描画・テクスチャ参照を照合し、回帰確認と開発ZIP更新を行う。
+
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
