@@ -19,6 +19,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: SRBXで生成/編集した全対象（変更した隣接レールを含む）の破壊保護と、複数選択・分岐RailMap単位の撤去ツールを実装する。SRBX編集は全プレイヤーに許可。保護と撤去を別コミットに分け、撤去側へrail_delete系テクスチャを含め、回帰・4ターゲットbuild・開発ZIPを確認する。既存button_template.xcfの変更を保持する。
+
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
