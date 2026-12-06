@@ -1,3 +1,4 @@
+import { SRBXRailHighlight } from "./SRBXRailHighlight";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
 import { SRBXToolGui } from "./SRBXToolGui";
@@ -234,9 +235,7 @@ function result(sender: ICommandSender, entity: EntityVehicle, s: State): void {
 		sender,
 		status === "ok"
 			? "§a[SuperRailBuilderX] 選択したレールを撤去しました"
-			: status === "unsupported_rail_version"
-				? "§c[SuperRailBuilderX] 旧形式のレールは撤去できません"
-				: `§c[SuperRailBuilderX] 撤去失敗: ${status}`,
+			: `§c[SuperRailBuilderX] 撤去失敗: ${status}`,
 	);
 	if (status === "ok") s.selected = [];
 	d.setString("railDeleteResult", "", 1);
@@ -288,57 +287,49 @@ function input(
 	}
 	if (keys.pressed("apply") && s.selected.length > 0) send(entity, s);
 }
-// Draw the selected RailMap geometry explicitly: a model-based switch highlight
-// can render both branches and obscure which side is selected for removal.
 function highlight(
 	entity: EntityVehicle,
 	pt: number,
 	map: RailMap,
-	color: number,
+	color: string,
 ): void {
-	const length = map.getLength();
-	if (!isFinite(length) || length <= 0) return;
-	const split = Math.max(2, Math.min(8192, Math.ceil(length * 2)));
 	const origin = NGTOBuilderUtilClient.getInterpolatedPos(entity, pt);
 	GL11.glPushMatrix();
-	GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
 	try {
 		GL11.glTranslatef(-origin[0], -origin[1], -origin[2]);
-		GL11.glDisable(GL11.GL_TEXTURE_2D);
-		GL11.glDisable(GL11.GL_LIGHTING);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-		GL11.glColor4f(
-			((color >> 16) & 255) / 255,
-			((color >> 8) & 255) / 255,
-			(color & 255) / 255,
-			0.85,
-		);
-		GL11.glLineWidth(5);
-		GL11.glBegin(GL11.GL_LINE_STRIP);
-		try {
-			for (let i = 0; i <= split; i++) {
-				const p = map.getRailPos(split, i);
-				GL11.glVertex3d(p[1], map.getRailHeight(split, i) + 0.12, p[0]);
-			}
-		} finally {
-			GL11.glEnd();
-		}
+		SRBXRailHighlight.render(entity, map, color, 0.65);
+	} catch (error) {
+		reportLookupError(error);
 	} finally {
-		GL11.glPopAttrib();
 		GL11.glPopMatrix();
+	}
+}
+function renderHighlights(
+	entity: EntityVehicle,
+	pt: number,
+	s: State,
+	hover: Candidate | null,
+): void {
+	const hoverKey = hover ? selectionKey(hover) : "";
+	let hoverSelected = false;
+	for (let i = 0; i < s.selected.length; i++) {
+		const target = s.selected[i];
+		if (selectionKey(target) === hoverKey) {
+			hoverSelected = true;
+			continue;
+		}
+		const map = selectedMap(entity, target);
+		if (map) highlight(entity, pt, map, "00ffff");
+	}
+	if (hover) {
+		const map = selectedMap(entity, hover);
+		if (map)
+			highlight(entity, pt, map, hoverSelected ? "009999" : "ffff00");
 	}
 }
 function renderToolGui(s: State): void {
 	SRBXToolGui.render("レール撤去", GUI_TOOL_ICON, [
 		{ iconX: 5, iconY: 1, label: `撤去選択:${s.selected.length}線形` },
-		{
-			iconX: 4,
-			iconY: 1,
-			label: s.awaiting
-				? "撤去処理中"
-				: "Enter:撤去 / 右クリック:選択切替",
-		},
 	]);
 }
 function render(entity: EntityVehicle, pass: number, pt: number): void {
@@ -354,25 +345,10 @@ function render(entity: EntityVehicle, pass: number, pt: number): void {
 	SRBXApiCompat.doFollowing(entity, host);
 	const primary = renderer.currentMatId === 0 && pass === 0;
 	if (SRBXToolWheel.update(entity, primary)) return;
-	if (!primary) return;
 	const s = state(entity);
 	const hover = candidate(entity, pt);
-	const hoverKey = hover ? selectionKey(hover) : "";
-	let hoverSelected = false;
-	for (let i = 0; i < s.selected.length; i++) {
-		const target = s.selected[i];
-		if (selectionKey(target) === hoverKey) {
-			hoverSelected = true;
-			continue;
-		}
-		const map = selectedMap(entity, target);
-		if (map) highlight(entity, pt, map, 0xff4444);
-	}
-	if (hover) {
-		const map = selectedMap(entity, hover);
-		if (map)
-			highlight(entity, pt, map, hoverSelected ? 0xaa2222 : 0xffff00);
-	}
+	renderHighlights(entity, pt, s, hover);
+	if (!primary) return;
 	const gui = NGTUtilClient.getMinecraft().currentScreen !== null;
 	const left = Mouse.isButtonDown(0),
 		right = Mouse.isButtonDown(1);

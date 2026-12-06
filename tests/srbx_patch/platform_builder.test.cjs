@@ -231,6 +231,21 @@ function method(file, name) {
 	return vm.runInNewContext(
 		"(" + code.slice(start, end + indent.length + 2) + ")",
 		{
+			Packages: {
+				jp: {
+					ngt: {
+						rtm: {
+							rail: {
+								util: {
+									RailMapBasic: {
+										fixRTMRailMapVersionCurrent: 1,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
 			SRBXFreeEndpointPolicy: {
 				normalizePoint: (p) => p,
 				isBoundary: () => true,

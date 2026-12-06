@@ -95,6 +95,7 @@ type SplitCreatedRail = {
 };
 
 type SplitUndoRecord = {
+	mapVersion?: number;
 	positions: RailPosition[];
 	property: RailProperty;
 	signal: any;
@@ -3442,6 +3443,7 @@ export class SRBXApiCompat {
 		replaceProtectedCoreRoadbedAt?: [number, number, number],
 		preserveEndpointGeometry = false,
 		requireHeldRailItem = false,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	) {
 		const startValidation = this.validateBuilderPoint(start);
 		if (startValidation !== "ok") return { status: startValidation };
@@ -3565,11 +3567,7 @@ export class SRBXApiCompat {
 		NGTLog.debug(
 			`[SuperRailBuilderX builder1] generation order: ${positions[0] === startRP ? "selected" : "reversed_to_lower_y"}`,
 		);
-		let source = new RailMapBasic(
-			positions[0],
-			positions[1],
-			RailMapBasic.fixRTMRailMapVersionCurrent,
-		);
+		let source = new RailMapBasic(positions[0], positions[1], mapVersion);
 		let sections =
 			Packages.jp.kaiz.kaizpatch.rtm.rail.util.RailChunkSectioner.split(
 				source,
@@ -3615,7 +3613,7 @@ export class SRBXApiCompat {
 				const reverseSource = new RailMapBasic(
 					reversed[0],
 					reversed[1],
-					RailMapBasic.fixRTMRailMapVersionCurrent,
+					mapVersion,
 				);
 				const reverseSections =
 					Packages.jp.kaiz.kaizpatch.rtm.rail.util.RailChunkSectioner.split(
@@ -3661,7 +3659,7 @@ export class SRBXApiCompat {
 						source = new RailMapBasic(
 							positions[0],
 							positions[1],
-							RailMapBasic.fixRTMRailMapVersionCurrent,
+							mapVersion,
 						);
 						startBlock = otherBlock;
 					}
@@ -3702,7 +3700,7 @@ export class SRBXApiCompat {
 				source = new RailMapBasic(
 					positions[0],
 					positions[1],
-					RailMapBasic.fixRTMRailMapVersionCurrent,
+					mapVersion,
 				);
 			}
 			const startTile = world.getTileEntity(
@@ -5485,6 +5483,7 @@ export class SRBXApiCompat {
 		positions: RailPosition[],
 		property: RailProperty,
 		protectedKeys: string[],
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): TileEntityLargeRailSwitchCore | null {
 		const root = positions[0];
 		for (let i = 0; i < positions.length; i++) {
@@ -5498,7 +5497,7 @@ export class SRBXApiCompat {
 		const maker = new RailMaker(
 			world,
 			this.toRailPositionArray(positions),
-			RailMapBasic.fixRTMRailMapVersionCurrent,
+			mapVersion,
 		);
 		const railSwitch = maker.getSwitch();
 		if (!railSwitch) return null;
@@ -5639,7 +5638,7 @@ export class SRBXApiCompat {
 			tile.setProperty(property);
 			tile.setStartPoint(root.blockX, root.blockY, root.blockZ);
 			(tile as unknown as NormalRailCore).fixRTMRailMapVersion =
-				RailMapBasic.fixRTMRailMapVersionCurrent;
+				mapVersion;
 			// setRailPositions invokes onBlockChanged and constructs the map.
 			// Its version must match the one used for roadbed placement above.
 			this.invalidateSwitchRailMap(tile);
@@ -6539,13 +6538,6 @@ export class SRBXApiCompat {
 	): string {
 		if (world.isRemote) return "invalid_request";
 		if (core.isLogicalRailOccupied()) return "rail_occupied";
-		const versionData = new NBTTagCompound();
-		core.writeToNBT(versionData);
-		if (
-			versionData.getInteger("fixRTMRailMapVersion") !==
-			RailMapBasic.fixRTMRailMapVersionCurrent
-		)
-			return "unsupported_rail_version";
 		if (this.isSectionCore(core)) {
 			const group = core.getRailGroupCorePositions();
 			if (!group || !group.size()) return "invalid_rail";
@@ -6597,7 +6589,16 @@ export class SRBXApiCompat {
 		const subRails = new ArrayList<RailProperty>();
 		for (let i = 0; i < core.subRails.size(); i++)
 			subRails.add(this.cloneRailProperty(core.subRails.get(i)));
+		const nativeMap = core.getRailMap(null);
+		const versionData = new NBTTagCompound();
+		core.writeToNBT(versionData);
 		const source: SplitUndoRecord = {
+			mapVersion:
+				nativeMap instanceof RailMapBasic
+					? nativeMap.fixRTMRailMapVersion
+					: versionData.hasKey("fixRTMRailMapVersion")
+						? versionData.getInteger("fixRTMRailMapVersion")
+						: RailMapBasic.fixRTMRailMapVersionCurrent,
 			positions: this.copyRailPositions(positions),
 			property: this.cloneRailProperty(core.getProperty()),
 			signal: core.getSignal(),
@@ -6679,6 +6680,10 @@ export class SRBXApiCompat {
 		survivors: boolean,
 	): Array<{ core: [number, number, number]; key: string }> | null {
 		const source = record.source as SplitUndoRecord;
+		const mapVersion =
+			source.mapVersion === undefined
+				? RailMapBasic.fixRTMRailMapVersionCurrent
+				: source.mapVersion;
 		const groups: RailPosition[][] = survivors
 			? record.normals
 			: [source.positions];
@@ -6696,6 +6701,7 @@ export class SRBXApiCompat {
 						this.copyRailPositions(group),
 						this.cloneRailProperty(source.property),
 						[],
+						mapVersion,
 					);
 					if (core)
 						ref = {
@@ -6726,6 +6732,7 @@ export class SRBXApiCompat {
 						undefined,
 						true,
 						false,
+						mapVersion,
 					);
 					if (
 						result.status === "ok" &&

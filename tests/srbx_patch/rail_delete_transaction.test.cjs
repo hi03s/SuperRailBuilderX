@@ -291,7 +291,11 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 				},
 			},
 		).outputText,
-		{ exports, ...context },
+		{
+			exports,
+			RailMapBasic: { fixRTMRailMapVersionCurrent: 1 },
+			...context,
+		},
 	);
 	return exports.Bridge;
 }
@@ -306,7 +310,12 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 	b.copyRailPositions = (p) => p;
 	b.cloneRailProperty = (p) => p;
 	b.splitPointFromRailPosition = (p) => p;
-	b.createBuilderRail = () => {
+	b.createBuilderRail = (...args) => {
+		assert.equal(
+			args[args.length - 1],
+			0,
+			"legacy survivors preserve geometry version",
+		);
 		call++;
 		if (call === 2) return { status: "create_failed" };
 		const ref = { core: [1, 0, 0], key: "partial" };
@@ -320,6 +329,7 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 		return "ok";
 	};
 	const source = {
+		mapVersion: 0,
 		property: {},
 		signal: 3,
 		subRails: [],
@@ -420,7 +430,18 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 	);
 	b.copyRailPositions = (p) => p;
 	b.cloneRailProperty = (p) => p;
-	b.createBuilderBasicSwitch = (_w, positions) => {
+	b.createBuilderBasicSwitch = (
+		_w,
+		positions,
+		_property,
+		_protected,
+		version,
+	) => {
+		assert.equal(
+			version,
+			0,
+			"legacy switch rollback preserves map version",
+		);
 		received.push(positions.length);
 		return core;
 	};
@@ -429,6 +450,7 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 	b.applyBuilderRailState = () => true;
 	for (const count of [3, 4]) {
 		const source = {
+			mapVersion: 0,
 			positions: Array.from({ length: count }, (_, i) => point(i)),
 			property: {},
 			signal: 0,
@@ -508,20 +530,36 @@ for (const [target, file] of [
 		{
 			NBTTagCompound: NBT,
 			RailMapBasic: { fixRTMRailMapVersionCurrent: 1 },
+			AppleExtendedRailCompat: { isSectionCore: () => false },
 		},
 		"validateRailDeleteCore",
 	);
-	const c = {
-		isLogicalRailOccupied: () => false,
-		writeToNBT: (nbt) => {
-			nbt.version = 0;
-		},
-	};
-	assert.equal(
-		b.validateRailDeleteCore({ isRemote: false }, c),
-		"unsupported_rail_version",
-		target + " rejects legacy geometry before mutation",
-	);
+
+	b.isSectionCore = () => false;
+	b.getRailMapsForTool = () => [
+		{ getLength: () => 20, getRailBlockList: () => ({ size: () => 0 }) },
+	];
+	for (const version of [0, 1, 2, undefined]) {
+		const c = {
+			isLogicalRailOccupied: () => false,
+			getProperty: () => ({}),
+			getResourceState: () => ({}),
+			writeToNBT: (nbt) => {
+				nbt.version = version;
+			},
+		};
+		assert.equal(
+			b.validateRailDeleteCore({ isRemote: false }, c),
+			"ok",
+			target + " accepts map version " + version,
+		);
+		c.isLogicalRailOccupied = () => true;
+		assert.equal(
+			b.validateRailDeleteCore({ isRemote: false }, c),
+			"rail_occupied",
+			target + " still rejects occupied legacy rails",
+		);
+	}
 }
 console.log(
 	"Rail delete transaction: switch-side preservation, batch preflight, stale/train/unloaded/distance rejection, rollback and owner reservation passed",

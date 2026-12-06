@@ -121,14 +121,11 @@ export class AppleExtendedSwitchCompat {
 		positions: RailPosition[],
 		property: ResourceStateRail,
 		blocked?: (owner: RailPosition) => boolean,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): RailPosition[] | null {
 		const list = new ArrayList<RailPosition>();
 		for (const rp of positions) list.add(rp);
-		const maker = new RailMaker(
-			world,
-			list,
-			RailMapBasic.fixRTMRailMapVersionCurrent,
-		);
+		const maker = new RailMaker(world, list, mapVersion);
 		const railSwitch = maker.getSwitch();
 		if (!railSwitch) return null;
 		const maps = railSwitch.getAllRailMap();
@@ -147,17 +144,14 @@ export class AppleExtendedSwitchCompat {
 		player: EntityPlayer,
 		positions: RailPosition[],
 		property: ResourceStateRail,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): boolean {
 		if (!positions || positions.length < 3 || positions.some((rp) => !rp))
 			return false;
 		// Keep logical endpoints fixed and use only free in-footprint owners.
 		const list = new ArrayList<RailPosition>();
 		for (let i = 0; i < positions.length; i++) list.add(positions[i]);
-		let maker = new RailMaker(
-			world,
-			list,
-			RailMapBasic.fixRTMRailMapVersionCurrent,
-		);
+		let maker = new RailMaker(world, list, mapVersion);
 		const switchType = maker.getSwitch();
 		if (!switchType) {
 			NGTLog.debug(
@@ -177,11 +171,7 @@ export class AppleExtendedSwitchCompat {
 		positions = planned;
 		const relocatedList = new ArrayList<RailPosition>();
 		for (const rp of positions) relocatedList.add(rp);
-		maker = new RailMaker(
-			world,
-			relocatedList,
-			RailMapBasic.fixRTMRailMapVersionCurrent,
-		);
+		maker = new RailMaker(world, relocatedList, mapVersion);
 		const relocatedSwitch = maker.getSwitch();
 		if (!relocatedSwitch) return false;
 		maps = relocatedSwitch.getAllRailMap();

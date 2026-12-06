@@ -8,6 +8,8 @@
 
 開発者から、生成・分割・編集時の素手破壊防止が有効だったとの実機報告を受領済み。この確認を未完了へ戻さず、撤去ツールの再確認を依頼する。
 
+同日の追加提出`latest.log`ではクラッシュではなく、撤去が`unsupported_rail_version`で拒否されていた。新規敷設も拒否されるという報告を受け、新旧を問わず撤去できるよう版の制限を撤回し、残存側・失敗時復元へ元の版を引き継ぐよう修正した。ハイライトは既存ツールの共通処理へ統一し、GUIは選択数1行へ変更した。
+
 ## 原因と修正
 
 例外の連鎖は`On init script : SuperRailBuilderX_RailDelete` → `Script exec error : render` → `ReferenceError: SRBXApiCompat is not defined`。`SRBXRailDeleteCompat.getMaps()` → `candidate()` → `render()`で発生した。
@@ -19,6 +21,14 @@ Kaizターゲットの撤去compatから別の`@target/SRBXApiCompat`をimport�
 また、共通の距離判定へEntityPlayerを直接渡すと、構造型の`posX/posY/posZ`が実ゲームのSRG名へ変換されず距離判定に失敗する経路を確認した。Kaiz/AE adapterで型付きネイティブ座標を取得し、plainデータへ変換して渡す。
 
 クライアントの候補取得・選択済み線形取得には例外ガードを追加した。取得失敗時はその候補/表示を無効として扱い、描画全体へ例外を伝播させない。最初の例外を`[SuperRailBuilderX delete] client rail lookup failed; selection ignored:`でNGTLogへ記録する。サーバー側の全件再検証・撤去トランザクションは維持する。
+
+## 追加報告: 撤去拒否と選択表示
+
+`latest.log`には`[SuperRailBuilderX delete] result=unsupported_rail_version, selected=1/2/3`が記録されていた。従来はNBTの`fixRTMRailMapVersion`をCurrentと比較し、一致しない対象を全件事前検証で拒否していた。これは作成時期の判定にはならず、NBTキー欠落も`getInteger`の0と区別されない。当初の「旧形式を拒否する」方針は撤回した。
+
+Kaiz/AEとも、この比較を撤去の検証から除去。ネイティブRailMapの版を優先して取得し、取得できない場合はNBTのキー有無を確認する。分岐片側の再生成と失敗時の元レール復元では、その版を配置計画・線形計算・コア初期化まで渡す。AEの旧版通常レールはCurrent固定のネイティブ生成経路を避け、既存のNBT配置経路を使用する。在線・ロード状態・距離・選択時の署名などの再検証と一括撤去/復元は維持する。
+
+独自のポリライン描画を`SRBXRailHighlight.render`と既存ツール同様の原点変換へ置換し、入力・GUIだけをprimary passに制限する。分岐は選択したRailMapを個別に渡し、水色の選択・黄色のホバー・暗い水色の選択済みホバーを描画する。GUIは選択数だけを表示する。
 
 ## 検証
 
@@ -34,8 +44,8 @@ Kaizターゲットの撤去compatから別の`@target/SRBXApiCompat`をimport�
 ## 再確認手順
 
 1. クライアントとサーバーの旧SRBX開発ZIPを今回の同じZIPへ交換して再起動する。
-2. 撤去ツールを起動し、通常レール・自動分割レール・分岐へ視線を合わせる。候補表示と複数選択がクラッシュせず動くことを確認する。
-3. 通常レールの撤去と、分岐の片側選択→Enterを確認する。残存側の形状・接続と保護も確認する。
+2. 撤去ツールを起動し、新規敷設と既設旧形式の通常レール・自動分割レール・分岐へ視線を合わせる。候補と選択済みのハイライト、GUIの選択数1行を確認する。
+3. 複数レールの撤去と、分岐の片側選択→Enterを確認する。残存側の形状・モデル・カント・接続と保護も確認する。
 4. 問題が残れば、操作順・時刻と新しいクライアント/サーバーのlatest.log、クラッシュレポートを`logs/`へ格納して開発者から知らせる。特に上記診断接頭辞を確認する。
 
 元ログの例外/全Caused byと末尾を確認し、継続調査の証拠として元ログを変更せず保持する。生ログ・PC情報・無関係なMod情報はGitへ含めない。

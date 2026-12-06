@@ -1,4 +1,4 @@
-﻿const fs = require("fs"),
+const fs = require("fs"),
 	vm = require("vm"),
 	assert = require("assert");
 const tiles = new Map(),
@@ -145,7 +145,8 @@ class Section extends CoreBase {
 	}
 }
 class Basic {
-	constructor(start, end) {
+	constructor(start, end, version = Basic.fixRTMRailMapVersionCurrent) {
+		this.fixRTMRailMapVersion = version;
 		this.start = start;
 		this.end = end;
 	}

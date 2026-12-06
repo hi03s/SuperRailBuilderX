@@ -188,7 +188,91 @@ context.GUI_TOOL_ICON = {};
 vm.runInContext(fn(client, "renderToolGui"), context);
 context.renderToolGui({ selected: [first, second], awaiting: true });
 assert.equal(gui[0].label, "撤去選択:2線形");
-assert.equal(gui[1].label, "撤去処理中");
+assert.equal(gui.length, 1, "GUI contains the selected count only");
+
+const highlights = [],
+	translations = [];
+let matrixDepth = 0;
+context.GL11 = {
+	glPushMatrix: () => matrixDepth++,
+	glPopMatrix: () => matrixDepth--,
+	glTranslatef: (x, y, z) => translations.push([x, y, z]),
+};
+context.NGTOBuilderUtilClient.getInterpolatedPos = () => [10, 20, 30];
+context.SRBXRailHighlight = { render: (...args) => highlights.push(args) };
+vm.runInContext(fn(client, "highlight"), context);
+vm.runInContext(fn(client, "renderHighlights"), context);
+context.renderHighlights(entity, 0.5, { selected: [first] }, second);
+assert.equal(
+	highlights.length,
+	2,
+	"Selected and hover rails call the shared renderer",
+);
+assert.equal(highlights[0][1], maps[0], "Only selected straight map is passed");
+assert.equal(highlights[0][2], "00ffff");
+assert.equal(
+	highlights[1][1],
+	maps[1],
+	"Branch hover keeps the independent map",
+);
+assert.equal(highlights[1][2], "ffff00");
+assert.deepEqual(translations[0], [-10, -20, -30]);
+assert.equal(matrixDepth, 0, "Shared highlight restores the entity transform");
+highlights.length = 0;
+context.renderHighlights(entity, 0, { selected: [first, second] }, first);
+assert.equal(highlights.length, 2);
+assert.equal(highlights[0][1], maps[1]);
+assert.equal(highlights[0][2], "00ffff");
+assert.equal(highlights[1][1], maps[0]);
+assert.equal(
+	highlights[1][2],
+	"009999",
+	"Selected hover uses existing dark cyan",
+);
+const sharedRender = context.SRBXRailHighlight.render;
+context.SRBXRailHighlight.render = () => {
+	throw new Error("renderer unavailable");
+};
+context.highlight(entity, 0, maps[0], "00ffff");
+assert.equal(matrixDepth, 0, "Renderer failure also restores the transform");
+assert(messages.pop().includes("client rail lookup failed"));
+context.SRBXRailHighlight.render = sharedRender;
+context.lookupErrorReported = false;
+
+// Visuals render on the normal material passes just like the existing tools;
+// only input and GUI remain restricted to the primary pass.
+const playerHost = {},
+	nativeWorld = {
+		getEntityByID: () => playerHost,
+		func_73045_a: () => playerHost,
+	};
+const previousWorld = compat.getWorld,
+	previousFollowing = compat.doFollowing;
+compat.getWorld = () => nativeWorld;
+compat.doFollowing = () => {};
+context.MCWrapperClient.getPlayer = () => playerHost;
+context.Packages = {
+	jp: {
+		ngt: { ngtlib: { util: { MCWrapperClient: context.MCWrapperClient } } },
+	},
+};
+context.renderer = { currentMatId: 1 };
+context.body = { render() {} };
+context.SRBXToolWheel = { update: () => false };
+values.hostPlayerEntityId = "1";
+current = { selected: [first], awaiting: false };
+looking = { posX: 6, posY: 0, posZ: 2 };
+highlights.length = 0;
+vm.runInContext(fn(client, "render"), context);
+context.render(entity, 1, 0);
+assert.equal(
+	highlights.length,
+	2,
+	"Non-primary passes still draw selected and hover highlights",
+);
+compat.getWorld = previousWorld;
+compat.doFollowing = previousFollowing;
+current = { selected: [], awaiting: false };
 let invocation;
 deletion.deleteRails = (...args) => {
 	invocation = args;

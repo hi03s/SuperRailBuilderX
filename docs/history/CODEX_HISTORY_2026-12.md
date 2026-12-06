@@ -48,3 +48,12 @@
 - 回帰を追加: 実配布Kaiz target JSをグローバルSRBXApiCompatなしで評価し、map/署名取得とAPI注入によるサーバー撤去成功、Kaiz/AE座標のSRG変換を確認。既存UI回帰では取得例外をクラッシュさせず診断を1回に抑え、正常復帰することを確認。
 - 検証: 4ターゲットbuild成功・新規警告なし、package全16テスト群成功（Java8/Nashorn専用サーバー/モデル検索を含む）、変更コードPrettier・差分・文書リンクを確認。開発ZIPは153ファイル/387501 bytes、272 include参照、全件dist/readme一致、XCF/JAR/class/TS非同梱。SHA-256 `50204f4d83cbe7ba488797141db2d0b7922b5d3ceb7e40f0d61f3281b7444026`。
 - 未実施: Minecraft実機での撤去再確認。手順は`docs/research/rail-delete-client-crash.md`へ集約し、通常/分岐等の候補と片側撤去を依頼する。再発時は操作順・時刻、新しいクライアント/サーバーlatest.logとクラッシュレポートをlogs/へ提出する。元ログは例外/全Caused by/末尾確認済みで継続調査用に保持し、Gitへ含めない。既存button_template.xcf変更も保持・コミット除外。リリース操作なし。
+
+## 2026-12-06 ローカルCodex: 新旧レールの撤去と選択表示を修正
+
+- 開始記録`2d6e9f2`をpush後に着手。提出されたlatest.logの全例外・Caused byと末尾を確認。撤去要求は`unsupported_rail_version`で停止しており、今回のSRBXクラッシュはなかった。新規敷設も拒否される報告を受け、版による撤去対象制限を撤回した。
+- Kaiz/AEの全件事前検証からCurrentとの比較を除去。取得元RailMapの版を退避し、分岐の残存側再生成・失敗時復元で配置計画/線形/コアへ引き継ぐ。AEは旧版通常線路をCurrent固定のネイティブ生成経路へ渡さず、既存NBT配置を使用。NBTキー欠落を旧版扱いしない。在線・未ロード・距離・署名の検証、部分生成清掃と復元は維持した。
+- 独自ポリラインを既存ツールのSRBXRailHighlightと原点変換へ置換。primary pass制限は入力/GUIだけへ移し、分岐の選択RailMapを個別に描画。選択水色・ホバー黄色・選択済みホバー暗水色、GUIは選択数1行だけとした。
+- 検証: 共通/全4ターゲットbuild成功、新規警告なし。全16テスト群成功（Java8/Nashorn含む）。旧版0の再生成/復元、版取得/既定値、共通描画/別map/非primary pass/行列復元/GUI1行の回帰を追加。既存native mockを補完し、変更コードPrettier・差分チェック成功。
+- 開発ZIP更新: 153ファイル/387494 bytes、273 include参照、全件dist一致、最新readme一致、XCF/JAR/class/TS非同梱。SHA-256 `60c1c5da6080bb0478fb34a32bfb8c23aa554aeff29c8ae07eeb8578ad15db42`。rtm-ts・参照ツールキット・Mod/JAR・SRBXPatch未変更、既存XCF変更は保持してコミット/ZIP対象外。
+- 未実施: Minecraft実機。新規/旧形式の通常・自動分割・分岐について選択表示、GUI選択数、複数/分岐片側撤去、残存形状/モデル/カント/接続/保護を確認してもらう。異常時は操作順・時刻、新しいクライアント/サーバーlatest.logとクラッシュレポートをlogs/へ提出する。元latest.logは継続調査用に変更せず保持し、Gitへ含めない。生成/分割/編集の素手保護は実機確認済みのまま扱う。

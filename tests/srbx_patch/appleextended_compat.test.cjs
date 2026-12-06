@@ -15,7 +15,13 @@ class ArrayList {
 	}
 }
 class RailMapBasic {
-	constructor(start, end) {
+	static fixRTMRailMapVersionCurrent = 2;
+	constructor(
+		start,
+		end,
+		version = RailMapBasic.fixRTMRailMapVersionCurrent,
+	) {
+		this.fixRTMRailMapVersion = version;
 		this.start = start;
 		this.end = end;
 	}
@@ -445,12 +451,14 @@ const positions = [
 ];
 for (const section of [new SectionCore(), new SectionCore()]) {
 	section.getLogicalRailPositions = () => positions;
+	section.getRailMap = () => new RailMapBasic(positions[0], positions[1], 0);
 	section.getAllRailMaps = () => {
 		throw new Error("physical section maps must not be used");
 	};
 	const map = api.getLogicalRailMap(section);
 	assert.strictEqual(map.start, positions[0]);
 	assert.strictEqual(map.end, positions[1]);
+	assert.strictEqual(map.fixRTMRailMapVersion, 0);
 }
 assert.strictEqual(api.getLogicalRailMap(null), null);
 assert.strictEqual(

@@ -42,12 +42,9 @@ export class AppleExtendedSectionPlacementCompat {
 		end: RailPosition,
 		property: ResourceStateRail,
 		blocked: (position: RailPosition) => boolean,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): AppleExtendedSectionPlacement | null {
-		const source = new RailMapBasic(
-			start,
-			end,
-			RailMapBasic.fixRTMRailMapVersionCurrent,
-		);
+		const source = new RailMapBasic(start, end, mapVersion);
 		const native = RailChunkSectioner.split(source);
 		const count = native.size() || 1;
 		const sections: Section[] = [];
@@ -270,7 +267,7 @@ export class AppleExtendedSectionPlacementCompat {
 				nbt.setInteger("spZ", owner[2]);
 				nbt.setInteger(
 					"fixRTMRailMapVersion",
-					RailMapBasic.fixRTMRailMapVersionCurrent,
+					placement.source.fixRTMRailMapVersion,
 				);
 				nbt.setTag("State", property.writeToNBT() as NBTBase);
 				nbt.setByte("Size", 2);

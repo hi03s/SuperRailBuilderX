@@ -170,6 +170,7 @@ export class AppleExtendedRoadbedPlacement {
 		map: RailMap,
 		property: ResourceStateRail,
 		creative: boolean,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): boolean {
 		if (!map.canPlaceRail(world, creative, property)) return false;
 		const start = map.getStartRP(),
@@ -254,10 +255,7 @@ export class AppleExtendedRoadbedPlacement {
 				nbt.setInteger(field, start.blockY);
 			for (const field of ["z", "spZ"])
 				nbt.setInteger(field, start.blockZ);
-			nbt.setInteger(
-				"fixRTMRailMapVersion",
-				RailMapBasic.fixRTMRailMapVersionCurrent,
-			);
+			nbt.setInteger("fixRTMRailMapVersion", mapVersion);
 			nbt.setTag("State", property.writeToNBT() as NBTBase);
 			// Normal cores read StartRP/EndRP; Size/RP<n> belongs to switch cores.
 			// A core block alone does not confirm that native geometry was initialized.

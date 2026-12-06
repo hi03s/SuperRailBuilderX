@@ -1,3 +1,4 @@
+import { NBTTagCompound } from "net.minecraft.nbt";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import { SRBXRoadbedOwnership } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRoadbedOwnership";
 import { AppleExtendedRoadbedPlacement } from "./AppleExtendedRoadbedPlacement";
@@ -298,6 +299,18 @@ export class AppleExtendedRailCompat {
 		return core ? core.getLogicalRailPositions() : null;
 	}
 
+	static getMapVersion(core: TileEntityLargeRailCore): number {
+		const map = core.getRailMap(null);
+		if (map instanceof RailMapBasic) return map.fixRTMRailMapVersion;
+		if (map instanceof RailMapSection)
+			return map.getSource().fixRTMRailMapVersion;
+		const data = new NBTTagCompound();
+		core.writeToNBT(data);
+		return data.hasKey("fixRTMRailMapVersion")
+			? data.getInteger("fixRTMRailMapVersion")
+			: RailMapBasic.fixRTMRailMapVersionCurrent;
+	}
+
 	static getLogicalRailMap(
 		core: TileEntityLargeRailCore,
 	): RailMapBasic | null {
@@ -312,7 +325,7 @@ export class AppleExtendedRailCompat {
 		return new RailMapBasic(
 			positions[0],
 			positions[1],
-			RailMapBasic.fixRTMRailMapVersionCurrent,
+			this.getMapVersion(core),
 		);
 	}
 
@@ -321,6 +334,7 @@ export class AppleExtendedRailCompat {
 		positions: RailPosition[],
 		property: ResourceStateRail,
 		ignoredKey?: string,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): {
 		ordered: RailPosition[];
 		root: RailPosition;
@@ -340,6 +354,7 @@ export class AppleExtendedRailCompat {
 				ordered,
 				property,
 				(owner) => this.corePlacementBlocked(world, owner, ignoredKey),
+				mapVersion,
 			);
 			if (!planned) return null;
 			ordered = planned;
@@ -358,11 +373,7 @@ export class AppleExtendedRailCompat {
 		if (ordered.length === 2 && property.autoSplit) {
 			const end = root === ordered[0] ? ordered[1] : ordered[0];
 			const sections = RailChunkSectioner.split(
-				new RailMapBasic(
-					root,
-					end,
-					RailMapBasic.fixRTMRailMapVersionCurrent,
-				),
+				new RailMapBasic(root, end, mapVersion),
 			);
 			if (sections.size() > 1) {
 				let collision = false;
@@ -385,6 +396,7 @@ export class AppleExtendedRailCompat {
 						property,
 						(owner) =>
 							this.corePlacementBlocked(world, owner, ignoredKey),
+						mapVersion,
 					);
 					if (reverse) {
 						NGTLog.debug(
@@ -398,11 +410,8 @@ export class AppleExtendedRailCompat {
 						};
 					}
 					if (
-						new RailMapBasic(
-							root,
-							end,
-							RailMapBasic.fixRTMRailMapVersionCurrent,
-						).getLength() > RTMCore.railGeneratingDistance
+						new RailMapBasic(root, end, mapVersion).getLength() >
+						RTMCore.railGeneratingDistance
 					)
 						return null;
 					creationProperty = ItemRail.getDefaultProperty();
@@ -445,6 +454,7 @@ export class AppleExtendedRailCompat {
 						property,
 						(owner) =>
 							this.corePlacementBlocked(world, owner, ignoredKey),
+						mapVersion,
 					);
 					if (sections)
 						return {
@@ -466,7 +476,7 @@ export class AppleExtendedRailCompat {
 			new RailMapBasic(
 				root,
 				root === ordered[0] ? ordered[1] : ordered[0],
-				RailMapBasic.fixRTMRailMapVersionCurrent,
+				mapVersion,
 			).getLength() > RTMCore.railGeneratingDistance
 		)
 			return null;
@@ -546,8 +556,15 @@ export class AppleExtendedRailCompat {
 		positions: RailPosition[],
 		property: ResourceStateRail,
 		retrySections = false,
+		mapVersion = RailMapBasic.fixRTMRailMapVersionCurrent,
 	): { core: RailCorePos; key: string } | null {
-		const plan = this.planCreation(world, positions, property);
+		const plan = this.planCreation(
+			world,
+			positions,
+			property,
+			undefined,
+			mapVersion,
+		);
 		if (!plan) return null;
 		const ordered = plan.ordered;
 		const root = plan.root;
@@ -567,11 +584,7 @@ export class AppleExtendedRailCompat {
 			| import("./AppleExtendedSectionPlacementCompat").AppleExtendedSectionPlacement
 			| undefined;
 		if (ordered.length > 2) {
-			const maker = new RailMaker(
-				world,
-				list,
-				RailMapBasic.fixRTMRailMapVersionCurrent,
-			);
+			const maker = new RailMaker(world, list, mapVersion);
 			const railSwitch = maker.getSwitch();
 			if (!railSwitch) return null;
 			const maps = railSwitch.getAllRailMap();
@@ -583,11 +596,7 @@ export class AppleExtendedRailCompat {
 					? ordered[1]
 					: ordered[0];
 			const end = start === ordered[0] ? ordered[1] : ordered[0];
-			const map = new RailMapBasic(
-				start,
-				end,
-				RailMapBasic.fixRTMRailMapVersionCurrent,
-			);
+			const map = new RailMapBasic(start, end, mapVersion);
 			placementMaps.push(map);
 			if (creationProperty.autoSplit) {
 				const sections = RailChunkSectioner.split(map);
@@ -643,7 +652,8 @@ export class AppleExtendedRailCompat {
 		);
 		const preserveExistingNormal =
 			ordered.length === 2 &&
-			(protectedRoadbeds.length > 0 ||
+			(mapVersion !== RailMapBasic.fixRTMRailMapVersionCurrent ||
+				protectedRoadbeds.length > 0 ||
 				AppleExtendedRoadbedPlacement.hasExisting(
 					world,
 					placementMaps,
@@ -653,7 +663,8 @@ export class AppleExtendedRailCompat {
 			!!preservingSections &&
 			!plan.sections &&
 			!retrySections &&
-			!preserveExistingNormal;
+			!preserveExistingNormal &&
+			mapVersion === RailMapBasic.fixRTMRailMapVersionCurrent;
 		const creationPath =
 			plan.sections || (retrySections && preservingSections)
 				? "section-preserving"
@@ -677,6 +688,7 @@ export class AppleExtendedRailCompat {
 								player,
 								ordered,
 								creationProperty,
+								mapVersion,
 							)
 						: preserveExistingNormal
 							? preservingSections
@@ -691,6 +703,7 @@ export class AppleExtendedRailCompat {
 										placementMaps[0],
 										creationProperty,
 										player.capabilities.isCreativeMode,
+										mapVersion,
 									)
 							: this.createNativeRail(
 									world,
@@ -754,6 +767,7 @@ export class AppleExtendedRailCompat {
 							ordered,
 							creationProperty,
 							true,
+							mapVersion,
 						);
 					}
 					const length = placementMaps[0].getLength();
@@ -774,6 +788,8 @@ export class AppleExtendedRailCompat {
 						player,
 						ordered,
 						fallback,
+						false,
+						mapVersion,
 					);
 				}
 			}

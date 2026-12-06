@@ -52,6 +52,7 @@ type CantRecord = {
 	positions: RailPosition[];
 };
 type RailRecord = {
+	mapVersion?: number;
 	source?: CreatedRail;
 	positions: RailPosition[];
 	property: ResourceStateRail;
@@ -1775,13 +1776,6 @@ export class AppleExtendedRailToolsCompat {
 	): string {
 		if (world.isRemote) return "invalid_request";
 		if (core.isLogicalRailOccupied()) return "rail_occupied";
-		const versionData = new NBTTagCompound();
-		core.writeToNBT(versionData);
-		if (
-			versionData.getInteger("fixRTMRailMapVersion") !==
-			RailMapBasic.fixRTMRailMapVersionCurrent
-		)
-			return "unsupported_rail_version";
 		if (AppleExtendedRailCompat.isSectionCore(core)) {
 			const group = core.getRailGroupCorePositions();
 			if (!group || !group.size()) return "invalid_rail";
@@ -1840,6 +1834,7 @@ export class AppleExtendedRailToolsCompat {
 		for (let i = 0; i < core.subRails.size(); i++)
 			subRails.push(cloneProperty(core.subRails.get(i)));
 		const source: RailRecord = {
+			mapVersion: AppleExtendedRailCompat.getMapVersion(core),
 			positions: this.copyPositions(positions),
 			property: cloneProperty(core.getResourceState()),
 			signal: core.getSignal(),
@@ -1925,6 +1920,8 @@ export class AppleExtendedRailToolsCompat {
 					player,
 					this.copyPositions(group),
 					property,
+					false,
+					source.mapVersion,
 				);
 				if (!ref) throw new Error("rail recreate failed");
 				created.push(ref);

@@ -62,7 +62,10 @@ const context = {
 						TileEntityLargeRailCore: RailCore,
 						BlockLargeRailBase: RailBlock,
 						BlockMarker: class {},
-						util: { RailPosition },
+						util: {
+							RailPosition,
+							RailMapBasic: { fixRTMRailMapVersionCurrent: 1 },
+						},
 					},
 				},
 			},
