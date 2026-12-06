@@ -18,6 +18,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: RTM・KaizPatch・AEの素手によるレール破壊防止機構と、SRBX生成・整形時の保護設定可否を一次ソース/APIから調査する。今回は実装変更を行わず、結果と適用案を調査資料へ記録する。
+
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
