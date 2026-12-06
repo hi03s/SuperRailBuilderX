@@ -51,38 +51,43 @@ export class SRBXRailDeleteCompat {
 			if (!world.isBlockLoaded(pos)) return null;
 			return AppleExtendedRailCompat.getCore(world, position);
 		};
-		return SRBXRailDelete.run(targets, player, {
-			resolve: (target) => resolve(target.core),
-			resolveRef: (ref) => resolve(ref.core),
-			key: (core) => AppleExtendedRailCompat.coreKey(core),
-			position: (core: TileEntityLargeRailCore) => {
-				const p = core.getPos();
-				return [p.getX(), p.getY(), p.getZ()];
+		return SRBXRailDelete.run(
+			targets,
+			{ posX: player.posX, posY: player.posY, posZ: player.posZ },
+			{
+				resolve: (target) => resolve(target.core),
+				resolveRef: (ref) => resolve(ref.core),
+				key: (core) => AppleExtendedRailCompat.coreKey(core),
+				position: (core: TileEntityLargeRailCore) => {
+					const p = core.getPos();
+					return [p.getX(), p.getY(), p.getZ()];
+				},
+				maps: (core) => this.describe(core),
+				signature: (core, index) => this.getSignature(core, index),
+				validate: (core) =>
+					AppleExtendedRailToolsCompat.validateRailDeleteCore(
+						world,
+						core,
+					),
+				capture: (core, selected) =>
+					AppleExtendedRailToolsCompat.captureRailDelete(
+						world,
+						core,
+						selected,
+					),
+				remove: (core) =>
+					AppleExtendedRailCompat.breakRail(world, core),
+				create: (record, survivors) =>
+					AppleExtendedRailToolsCompat.createRailDeleteRecord(
+						world,
+						player,
+						record,
+						survivors,
+					),
+				log: (message) =>
+					NGTLog.debug("[SuperRailBuilderX AE delete] " + message),
 			},
-			maps: (core) => this.describe(core),
-			signature: (core, index) => this.getSignature(core, index),
-			validate: (core) =>
-				AppleExtendedRailToolsCompat.validateRailDeleteCore(
-					world,
-					core,
-				),
-			capture: (core, selected) =>
-				AppleExtendedRailToolsCompat.captureRailDelete(
-					world,
-					core,
-					selected,
-				),
-			remove: (core) => AppleExtendedRailCompat.breakRail(world, core),
-			create: (record, survivors) =>
-				AppleExtendedRailToolsCompat.createRailDeleteRecord(
-					world,
-					player,
-					record,
-					survivors,
-				),
-			log: (message) =>
-				NGTLog.debug("[SuperRailBuilderX AE delete] " + message),
-		});
+		);
 	}
 
 	private static describe(

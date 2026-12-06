@@ -37,6 +37,7 @@ function process(
 		SRBXApiCompat.getWorld(entity),
 		request.targets,
 		player,
+		SRBXApiCompat,
 	);
 }
 function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {

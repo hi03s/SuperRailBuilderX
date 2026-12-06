@@ -24,6 +24,7 @@
 - [AE側での再実装用：自由端点・重複レールの走行先判定設計](development/appleextended-rail-resolution-design.md)
 - [自由端点・台車遷移・実装意図の統合調査](research/rail-transition-research.md)
 - [レールの手動破壊防止とSRBXからの保護設定](research/rail-break-protection.md)
+- [撤去ツールのクライアント参照エラー](research/rail-delete-client-crash.md)
 - [道床所有先・保存API・CrossTie診断](research/roadbed-ownership-investigation.md)
 - [AEの重複区間と自動分割境界](research/appleextended-overlap-rail-patch.md)
 - [カント付きカーブの段差・描画の乱れ（Issue #2）](research/cant-curve-rendering.md)

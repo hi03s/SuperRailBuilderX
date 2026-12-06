@@ -55,7 +55,7 @@ function state(entity: EntityVehicle): State {
 function selectionKey(target: SRBXRailDeleteTarget): string {
 	return target.railKey + ":" + target.mapIndex;
 }
-function candidate(entity: EntityVehicle, pt: number): Candidate | null {
+function findCandidate(entity: EntityVehicle, pt: number): Candidate | null {
 	const world = SRBXApiCompat.getWorld(entity);
 	const looking = NGTOBuilderUtilClient.getLookingPos(pt);
 	if (!looking) return null;
@@ -74,7 +74,7 @@ function candidate(entity: EntityVehicle, pt: number): Candidate | null {
 		const railKey = SRBXApiCompat.getRailPositionCandidateKey(core);
 		if (seen[railKey]) continue;
 		seen[railKey] = true;
-		const maps = SRBXRailDeleteCompat.getMaps(core);
+		const maps = SRBXRailDeleteCompat.getMaps(core, SRBXApiCompat);
 		for (let mapIndex = 0; mapIndex < maps.length; mapIndex++) {
 			const map = maps[mapIndex];
 			if (!map || !isFinite(map.getLength()) || map.getLength() <= 0)
@@ -101,7 +101,11 @@ function candidate(entity: EntityVehicle, pt: number): Candidate | null {
 				Math.pow(position[1] - looking.posY, 2) +
 				Math.pow(position[2] - looking.posZ, 2);
 			if (!isFinite(distance) || distance >= bestDistance) continue;
-			const signature = SRBXRailDeleteCompat.getSignature(core, mapIndex);
+			const signature = SRBXRailDeleteCompat.getSignature(
+				core,
+				mapIndex,
+				SRBXApiCompat,
+			);
 			if (!signature) continue;
 			bestDistance = distance;
 			best = {
@@ -115,7 +119,7 @@ function candidate(entity: EntityVehicle, pt: number): Candidate | null {
 	}
 	return best;
 }
-function selectedMap(
+function findSelectedMap(
 	entity: EntityVehicle,
 	target: SRBXRailDeleteTarget,
 ): RailMap | null {
@@ -130,11 +134,45 @@ function selectedMap(
 	if (
 		!core ||
 		SRBXApiCompat.getRailPositionCandidateKey(core) !== target.railKey ||
-		SRBXRailDeleteCompat.getSignature(core, target.mapIndex) !==
-			target.signature
+		SRBXRailDeleteCompat.getSignature(
+			core,
+			target.mapIndex,
+			SRBXApiCompat,
+		) !== target.signature
 	)
 		return null;
-	return SRBXRailDeleteCompat.getMaps(core)[target.mapIndex] || null;
+	return (
+		SRBXRailDeleteCompat.getMaps(core, SRBXApiCompat)[target.mapIndex] ||
+		null
+	);
+}
+let lookupErrorReported = false;
+function reportLookupError(error: unknown): void {
+	if (lookupErrorReported) return;
+	lookupErrorReported = true;
+	NGTLog.debug(
+		"[SuperRailBuilderX delete] client rail lookup failed; selection ignored: " +
+			error,
+	);
+}
+function candidate(entity: EntityVehicle, pt: number): Candidate | null {
+	try {
+		return findCandidate(entity, pt);
+	} catch (error) {
+		reportLookupError(error);
+		return null;
+	}
+}
+function selectedMap(
+	entity: EntityVehicle,
+	target: SRBXRailDeleteTarget,
+): RailMap | null {
+	try {
+		return findSelectedMap(entity, target);
+	} catch (error) {
+		reportLookupError(error);
+		return null;
+	}
 }
 function send(entity: EntityVehicle, s: State): void {
 	const d = entity.getResourceState().getDataMap();

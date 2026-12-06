@@ -39,3 +39,12 @@
 - 開発ZIP `artifacts/SuperRailBuilderX-1.0.0.zip`更新（153ファイル/387319 bytes、SHA-256 `83a7a8066e8e620331ac219326ac528902ff2e2ee51870cb3dbb19e9f12a5532`）。全件dist一致、273 include参照の存在、保護/撤去JS・撤去PNG・最新readme・protocol 2、XCF/JAR/class/TS非同梱を確認。過去の配布ZIPとパッチJARは維持、リリース操作なし。
 - 未実施: MinecraftのKaiz/AE実機。両側を同一ZIPへ交換し、保護後の手動破壊拒否/他プレイヤー編集/隣接カント/全セクション/移動Undo/再起動保存、通常・分岐片側/全体・複数撤去と残存側/交差相手の維持、失敗復元を確認してもらう。異常時は操作順と時刻、クライアント/サーバーlatest.logとクラッシュレポートをlogs/へ格納して連絡する。
 - NGTLib保護キーがdimensionを含まないため、別dimension同座標への保護波及は残る。実装側ではdimension別のSRBX登録を保持して他dimensionの保護を誤解除しない。詳細は保護調査資料を参照。
+
+## 2026-12-06 ローカルCodex: 撤去ツール起動クラッシュ修正
+
+- 開始記録`9a154bc`をpush後に着手。最初の指定10/18ログは修正済み旧GUI不具合だったが、開発者が12/06 21:07:35のログへ訂正。KaizPatchX 1.10.4で撤去の候補取得が未定義SRBXApiCompatを参照するReferenceErrorを確認した。生成/分割/編集の素手保護は実機で成功との報告を受領済み。
+- ターゲットcompatから別target compatをimportした生成JSが、IIFE内のexportをグローバルクラスとして参照していた。共通から解決済みAPIをgetMaps/getSignature/deleteRailsへ注入し、Kaiz adapter内のグローバル名/別target include依存を除去した。rtm-ts改変なし。
+- Kaiz/AEの距離判定も、ネイティブEntityPlayerを共通の構造型へ直接渡さず、SRG変換された座標をplainデータ化して渡す形へ修正した。候補取得/選択線形取得の例外ガード、1回だけのNGTLog診断と次回回復を追加。
+- 回帰を追加: 実配布Kaiz target JSをグローバルSRBXApiCompatなしで評価し、map/署名取得とAPI注入によるサーバー撤去成功、Kaiz/AE座標のSRG変換を確認。既存UI回帰では取得例外をクラッシュさせず診断を1回に抑え、正常復帰することを確認。
+- 検証: 4ターゲットbuild成功・新規警告なし、package全16テスト群成功（Java8/Nashorn専用サーバー/モデル検索を含む）、変更コードPrettier・差分・文書リンクを確認。開発ZIPは153ファイル/387501 bytes、272 include参照、全件dist/readme一致、XCF/JAR/class/TS非同梱。SHA-256 `50204f4d83cbe7ba488797141db2d0b7922b5d3ceb7e40f0d61f3281b7444026`。
+- 未実施: Minecraft実機での撤去再確認。手順は`docs/research/rail-delete-client-crash.md`へ集約し、通常/分岐等の候補と片側撤去を依頼する。再発時は操作順・時刻、新しいクライアント/サーバーlatest.logとクラッシュレポートをlogs/へ提出する。元ログは例外/全Caused by/末尾確認済みで継続調査用に保持し、Gitへ含めない。既存button_template.xcf変更も保持・コミット除外。リリース操作なし。

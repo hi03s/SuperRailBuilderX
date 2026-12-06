@@ -1,3 +1,18 @@
+/** Inject the common dispatcher; target compat exports are scoped, not globals. */
+export type SRBXRailDeleteApi = {
+	getRailMapsForTool(core: any): any[];
+	getRailPositionCandidateKey(core: any): string;
+	getRailCorePos(core: any): [number, number, number];
+	validateRailDeleteCore(world: any, core: any): string;
+	captureRailDelete(core: any, selected: number[]): any;
+	removeRailDeleteCore(world: any, core: any): void;
+	createRailDeleteRecord(
+		world: any,
+		player: any,
+		record: any,
+		survivors: boolean,
+	): SRBXRailDeleteRef[] | null;
+};
 export type SRBXRailDeleteMap = {
 	length: number;
 	geometry: number[];

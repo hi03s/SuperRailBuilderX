@@ -17,13 +17,23 @@ export {
 	SRBXRailDeleteTarget,
 	SRBXRailDeleteResult,
 } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
-import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
+import { SRBXRailDeleteApi } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 export class SRBXRailDeleteCompat {
-	static getMaps(core: TileEntityLargeRailCore): RailMap[] {
-		return SRBXApiCompat.getRailMapsForTool(core);
+	static getMaps(
+		core: TileEntityLargeRailCore,
+		api: SRBXRailDeleteApi,
+	): RailMap[] {
+		return api.getRailMapsForTool(core);
 	}
-	static getSignature(core: TileEntityLargeRailCore, index: number): string {
-		const geometry = SRBXRailDelete.signature(this.describe(core), index);
+	static getSignature(
+		core: TileEntityLargeRailCore,
+		index: number,
+		api: SRBXRailDeleteApi,
+	): string {
+		const geometry = SRBXRailDelete.signature(
+			this.describe(core, api),
+			index,
+		);
 		if (!geometry) return "";
 		const nbt = new NBTTagCompound();
 		core.getProperty().writeToNBT(nbt);
@@ -39,6 +49,7 @@ export class SRBXRailDeleteCompat {
 		world: World,
 		targets: SRBXRailDeleteTarget[],
 		player: EntityPlayer,
+		api: SRBXRailDeleteApi,
 	): SRBXRailDeleteResult {
 		if (!player || player.worldObj !== world || world.isRemote)
 			return { status: "invalid_request", refreshed: [], removed: [] };
@@ -56,34 +67,38 @@ export class SRBXRailDeleteCompat {
 				? tile.getRailCore()
 				: null;
 		};
-		return SRBXRailDelete.run(targets, player, {
-			resolve: (target) => resolve(target.core),
-			resolveRef: (ref) => resolve(ref.core),
-			key: (core) => SRBXApiCompat.getRailPositionCandidateKey(core),
-			position: (core) => SRBXApiCompat.getRailCorePos(core),
-			maps: (core) => this.describe(core),
-			signature: (core, index) => this.getSignature(core, index),
-			validate: (core) =>
-				SRBXApiCompat.validateRailDeleteCore(world, core),
-			capture: (core, selected) =>
-				SRBXApiCompat.captureRailDelete(core, selected),
-			remove: (core) => SRBXApiCompat.removeRailDeleteCore(world, core),
-			create: (record, survivors) =>
-				SRBXApiCompat.createRailDeleteRecord(
-					world,
-					player,
-					record,
-					survivors,
-				),
-			log: (message) =>
-				NGTLog.debug("[SuperRailBuilderX delete] " + message),
-		});
+		return SRBXRailDelete.run(
+			targets,
+			{ posX: player.posX, posY: player.posY, posZ: player.posZ },
+			{
+				resolve: (target) => resolve(target.core),
+				resolveRef: (ref) => resolve(ref.core),
+				key: (core) => api.getRailPositionCandidateKey(core),
+				position: (core) => api.getRailCorePos(core),
+				maps: (core) => this.describe(core, api),
+				signature: (core, index) => this.getSignature(core, index, api),
+				validate: (core) => api.validateRailDeleteCore(world, core),
+				capture: (core, selected) =>
+					api.captureRailDelete(core, selected),
+				remove: (core) => api.removeRailDeleteCore(world, core),
+				create: (record, survivors) =>
+					api.createRailDeleteRecord(
+						world,
+						player,
+						record,
+						survivors,
+					),
+				log: (message) =>
+					NGTLog.debug("[SuperRailBuilderX delete] " + message),
+			},
+		);
 	}
 
 	private static describe(
 		core: TileEntityLargeRailCore,
+		api: SRBXRailDeleteApi,
 	): SRBXRailDeleteMap[] {
-		return this.getMaps(core).map((map) => {
+		return this.getMaps(core, api).map((map) => {
 			const geometry: number[] = [];
 			for (const rp of [map.getStartRP(), map.getEndRP()])
 				geometry.push(

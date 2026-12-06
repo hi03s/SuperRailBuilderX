@@ -3,6 +3,7 @@
 最終更新: 2026-12-06（ローカルCodex、main）
 
 ## 現在の状態
+- 12/06の撤去ツールクラッシュ（Kaiz compat内の未定義SRBXApiCompat参照）をAPI注入で修正。候補取得ガード/NGTLog診断と実配布JSのスコープ回帰を追加。撤去距離判定の座標変換も修正。実機再確認待ち。[資料](research/rail-delete-client-crash.md)。
 - レール撤去を追加。レール単位の複数選択・右クリック切替・Enter撤去、分岐はRailMap別選択と残存側の再生成に対応。全件事前検証/途中失敗復元。Undoなし・旧mapVersionは拒否。[説明書](user-guide/rail-delete.md)。
 - SRBXのサーバー処理で生成/編集した物理コアを、変更した隣接レールを含めて破壊保護する実装を追加。SRBX編集は全プレイヤー可、未編集既設は維持。移動/分割/Undoの整理・同期再試行に対応。NGTLibの別ディメンション同座標への保護波及は上流制約として残る。[資料](research/rail-break-protection.md)。
 - NGTOBuilder2との同名ライブラリ競合回避のため、共通ツールキットと各ターゲットcompatを`lib_srbxtoolkit_1_0`へ改名。処理内容は変更せず、全importと生成includeを専用名へ統一。NGTOBuilder2同居の実機確認待ち。
@@ -14,19 +15,18 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を保護・撤去対応で更新（153ファイル/387319 bytes、全件dist一致、273 include参照、最新readme/protocol 2/撤去PNG一致、XCF/JAR/class非同梱）。過去配布ZIPとパッチJARは未変更。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を撤去クラッシュ修正版へ更新（153ファイル/387501 bytes、全件dist一致、272 include参照、最新readme/protocol 2、XCF/JAR/class非同梱）。過去配布ZIPとパッチJARは未変更。
 - 2026-10-24時点で全4build、関連14テストスクリプト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
 
-- 2026-12-06 ローカルCodex: 指定クラッシュ（10/18）とIDEで開かれた最新クラッシュ（12/06）を照合して原因を修正する。生成/分割/編集で素手破壊防止が有効との実機報告を反映し、必要な回帰・4build・開発ZIP更新を行う。既存XCF変更は保持・除外。
-
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- クラッシュ修正ZIPを両側へ入れ、撤去ツール起動→通常/自動分割/分岐の候補表示→複数選択→通常/分岐片側撤去を再確認する。再発時は操作順と時刻、新規latest.log/クラッシュレポートをlogs/へ提出。診断接頭辞は[SuperRailBuilderX delete] client rail lookup failed。[手順](research/rail-delete-client-crash.md#再確認手順)。
 - 撤去ツールを実機確認する。通常/自動分割の複数撤去、RP3/4点分岐の片側/全体撤去、残存側の形状/モデル/信号/サブレール/保護、交差相手の保持、再入場表示、失敗時復元をKaiz/AEで確認。異常時は操作順・時刻とlatest.log/クラッシュレポートをlogs/へ。
-- 保護機能の実機確認待ち。Kaiz/AEの両側を同一開発ZIPへ揃え、通常クリック破壊防止・他プレイヤーのSRBX編集・隣接カント・自動分割全区間・移動/Undo/再起動保存を確認する。再発は操作順と時刻、latest.logをlogs/へ提出する。
+- 2026-12-06、生成/分割/編集で素手破壊防止が有効との実機報告を受領済み。未報告の他プレイヤー編集・隣接カント・全セクション・移動Undo/再起動保存は継続確認項目とする。
 - ライブラリ改名版の開発ZIPで、NGTOBuilder2同居時のKaiz/AEのツール起動・カーソル描画・基本操作を実機確認する。クライアント/サーバー双方の旧SRBXを取り除き、同じ開発ZIPへ揃える。再発時は操作順・時刻とクライアントのlatest.log/クラッシュレポートを`logs/`へ格納して知らせる。
 
 - 開発者が1.0.0のActions結果・Draft本文とZIP/任意Kaiz JARを確認し、手動Publishを報告する。報告を受けてリリース作業を完了とする。10月時点の実機確認事項は完了済み。
@@ -45,6 +45,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-06 ローカルCodex: 撤去compatの参照クラッシュと距離判定を修正し、素手保護の実機成功を反映。4build/全16テスト群/開発ZIP照合成功、撤去の実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 保護機能（d255d93）と撤去ツール/テクスチャを別コミットで実装。4build・16テスト群・Java8/Nashorn・開発ZIP照合成功、実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: RTM両版・Kaiz・AEの実JARで手動破壊防止を確認し、SRBXの公開APIによる保護設定案を整理。静的照合成功、実装/実機試験なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-02 ローカルCodex: ライブラリを`lib_srbxtoolkit_1_0`へ改名。4ターゲットbuild、dispatch/input/GUI回帰、改名前後の処理同一性とZIP照合成功。開発ZIP更新、同居実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

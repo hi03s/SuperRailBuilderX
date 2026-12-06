@@ -79,7 +79,10 @@ const context = vm.createContext({
 			return true;
 		},
 	},
-	NGTLog: { sendChatMessage: (_, message) => messages.push(message) },
+	NGTLog: {
+		debug: (message) => messages.push(message),
+		sendChatMessage: (_, message) => messages.push(message),
+	},
 	state: () => current,
 	keys: { pressed: (key) => !!pressed[key], down: (key) => !!down[key] },
 });
@@ -88,6 +91,9 @@ for (const alias of (client + server).match(/RTMX_COMPAT_\w+/g) || []) {
 }
 for (const name of [
 	"selectionKey",
+	"reportLookupError",
+	"findCandidate",
+	"findSelectedMap",
 	"candidate",
 	"selectedMap",
 	"send",
@@ -95,6 +101,7 @@ for (const name of [
 	"input",
 ])
 	vm.runInContext(fn(client, name), context);
+context.lookupErrorReported = false;
 const first = context.candidate(entity, 0);
 assert.equal(
 	first.mapIndex,
@@ -207,4 +214,20 @@ assert(
 );
 console.log(
 	"Rail removal controls: independent switch maps, multi-select/toggle/back, versioned single request, pending guard, stale geometry, result refresh and server host passed",
+);
+
+const originalGetMaps = deletion.getMaps;
+deletion.getMaps = () => {
+	throw new Error("broken compat");
+};
+assert.equal(context.candidate(entity, 0), null);
+assert.equal(context.selectedMap(entity, first), null);
+assert.equal(
+	messages.filter((s) => s.includes("client rail lookup failed")).length,
+	1,
+);
+deletion.getMaps = originalGetMaps;
+assert(
+	context.candidate(entity, 0),
+	"lookup recovers without restarting the tool",
 );
