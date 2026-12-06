@@ -23,6 +23,8 @@
 
 ## 作業中
 
+- 2026-12-07 ローカルCodex: KaizPatchのロック済み強調表示欠落をlatest-KaizPatch2.logから調査・修正する。AE強調表示は解決報告受領済み。
+
 
 
 
