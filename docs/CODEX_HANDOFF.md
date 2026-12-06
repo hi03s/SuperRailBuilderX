@@ -5,6 +5,7 @@
 ## 現在の状態
 - 12/06の撤去ツールクラッシュ（Kaiz compat内の未定義SRBXApiCompat参照）をAPI注入で修正。候補取得ガード/NGTLog診断と実配布JSのスコープ回帰を追加。撤去距離判定の座標変換も修正。実機再確認待ち。[資料](research/rail-delete-client-crash.md)。
 - レール撤去は新旧形式の通常/自動分割/分岐に対応。旧mapVersion拒否を撤回し、分岐残存側/失敗時復元へ元版を継承。既存ハイライトの選択/ホバー表示とGUI選択数1行へ変更。全件事前検証/途中失敗復元、Undoなし。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
+- レール削除ツールはCキーで選択を全クリア。選択済みを赤、選択済みホバーを暗い赤、未選択ホバーを黄色で表示する。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
 - SRBXのサーバー処理で生成/編集した物理コアを、変更した隣接レールを含めて破壊保護する実装を追加。SRBX編集は全プレイヤー可、未編集既設は維持。移動/分割/Undoの整理・同期再試行に対応。NGTLibの別ディメンション同座標への保護波及は上流制約として残る。[資料](research/rail-break-protection.md)。
 - NGTOBuilder2との同名ライブラリ競合回避のため、共通ツールキットと各ターゲットcompatを`lib_srbxtoolkit_1_0`へ改名。処理内容は変更せず、全importと生成includeを専用名へ統一。NGTOBuilder2同居の実機確認待ち。
 
@@ -20,8 +21,6 @@
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
-
-- 2026-12-06 ローカルCodex: レール削除ツールへCキーの選択クリアを追加し、選択済み/選択済みホバーのハイライトを赤系へ変更する。回帰/4build/開発ZIPを更新する。既存XCF変更は除外。
 
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
@@ -47,6 +46,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-06 ローカルCodex: レール削除ツールへCキーの選択クリアと赤系ハイライトを追加。4build/全16テスト群/ZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 新旧レールの撤去拒否を撤回し、残存側/復元の版保持、既存ハイライト流用、GUI選択数だけの表示を実装。4build/全16テスト群/ZIP照合成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 撤去compatの参照クラッシュと距離判定を修正し、素手保護の実機成功を反映。4build/全16テスト群/開発ZIP照合成功、撤去の実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: 保護機能（d255d93）と撤去ツール/テクスチャを別コミットで実装。4build・16テスト群・Java8/Nashorn・開発ZIP照合成功、実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

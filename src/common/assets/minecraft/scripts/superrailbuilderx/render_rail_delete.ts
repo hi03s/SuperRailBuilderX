@@ -42,6 +42,7 @@ function init(a: ModelSetVehicle, b: ModelObject): void {
 	keys.setOptionKey(Keyboard.KEY_LCONTROL);
 	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
 	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
+	keys.register("clear", Keyboard.KEY_C, false, "選択をクリア");
 	keys.register("apply", Keyboard.KEY_RETURN, false, "選択したレールを撤去");
 	body = renderer.registerParts(new Parts("body"));
 }
@@ -251,6 +252,7 @@ function help(sender: ICommandSender): void {
 		"分岐は直線側と分岐側を別々に選択できます。残す側は通常レールとして再生成します。",
 	);
 	NGTLog.sendChatMessage(sender, "[左クリック] 最後に追加した選択を解除");
+	NGTLog.sendChatMessage(sender, "[C] 選択をすべてクリア");
 	NGTLog.sendChatMessage(sender, keys.getDescription("apply"));
 	NGTLog.sendChatMessage(
 		sender,
@@ -273,6 +275,7 @@ function input(
 	if (keys.down("exit")) d.setBoolean("isEndEdit", true, 1);
 	result(sender, entity, s);
 	if (s.awaiting) return;
+	if (keys.pressed("clear")) s.selected = [];
 	if (left) s.selected.pop();
 	if (right) {
 		const target = candidate(entity, pt);
@@ -319,12 +322,12 @@ function renderHighlights(
 			continue;
 		}
 		const map = selectedMap(entity, target);
-		if (map) highlight(entity, pt, map, "00ffff");
+		if (map) highlight(entity, pt, map, "ff4444");
 	}
 	if (hover) {
 		const map = selectedMap(entity, hover);
 		if (map)
-			highlight(entity, pt, map, hoverSelected ? "009999" : "ffff00");
+			highlight(entity, pt, map, hoverSelected ? "aa2222" : "ffff00");
 	}
 }
 function renderToolGui(s: State): void {

@@ -6,6 +6,10 @@ const root =
 	"dist/assets/minecraft/scripts/superrailbuilderx/";
 const client = fs.readFileSync(root + "render_rail_delete.js", "utf8");
 const server = fs.readFileSync(root + "server_rail_delete.js", "utf8");
+assert(
+	client.includes('keys.register("clear", Keyboard.KEY_C'),
+	"C key is registered for clearing",
+);
 function fn(source, name) {
 	const start = source.indexOf("function " + name + "(");
 	assert(start >= 0, name);
@@ -136,6 +140,13 @@ assert.equal(
 	1,
 	"Left click removes the last selection",
 );
+pressed.clear = true;
+context.input({}, entity, 0, false, false);
+pressed.clear = false;
+assert.equal(current.selected.length, 0, "C clears every selected rail");
+looking = { posX: 6, posY: 0, posZ: 0 };
+context.input({}, entity, 0, true, false);
+assert.equal(current.selected.length, 1, "Selection can resume after C clear");
 pressed.apply = true;
 context.input({}, entity, 0, false, false);
 assert.equal(sent.length, 1);
@@ -209,7 +220,7 @@ assert.equal(
 	"Selected and hover rails call the shared renderer",
 );
 assert.equal(highlights[0][1], maps[0], "Only selected straight map is passed");
-assert.equal(highlights[0][2], "00ffff");
+assert.equal(highlights[0][2], "ff4444");
 assert.equal(
 	highlights[1][1],
 	maps[1],
@@ -222,18 +233,14 @@ highlights.length = 0;
 context.renderHighlights(entity, 0, { selected: [first, second] }, first);
 assert.equal(highlights.length, 2);
 assert.equal(highlights[0][1], maps[1]);
-assert.equal(highlights[0][2], "00ffff");
+assert.equal(highlights[0][2], "ff4444");
 assert.equal(highlights[1][1], maps[0]);
-assert.equal(
-	highlights[1][2],
-	"009999",
-	"Selected hover uses existing dark cyan",
-);
+assert.equal(highlights[1][2], "aa2222", "Selected hover uses dark red");
 const sharedRender = context.SRBXRailHighlight.render;
 context.SRBXRailHighlight.render = () => {
 	throw new Error("renderer unavailable");
 };
-context.highlight(entity, 0, maps[0], "00ffff");
+context.highlight(entity, 0, maps[0], "ff4444");
 assert.equal(matrixDepth, 0, "Renderer failure also restores the transform");
 assert(messages.pop().includes("client rail lookup failed"));
 context.SRBXRailHighlight.render = sharedRender;
