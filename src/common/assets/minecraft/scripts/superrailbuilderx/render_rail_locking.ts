@@ -59,7 +59,7 @@ function isLocked(
 	if (!snapshot || snapshot.json !== json) {
 		let locked: { [position: string]: boolean } = {};
 		try {
-			if (json) locked = JSON.parse(json);
+			if (json) locked = JSON.parse(decodeURIComponent(json));
 		} catch (error) {
 			reportLookupError(error);
 		}

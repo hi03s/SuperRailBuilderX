@@ -178,11 +178,12 @@ export class SRBXApiCompat {
 	static getRailProtectionCores(
 		core: TileEntityLargeRailCore,
 	): TileEntityLargeRailCore[] {
+		// Resolve vanilla API before narrowing to the Kaiz section interface.
+		const world = core.getWorldObj();
 		if (!this.isSectionCore(core)) return [core];
 		const positions = core.getRailGroupCorePositions();
 		if (!positions || positions.size() === 0)
 			throw new Error("rail_group_unavailable");
-		const world = core.getWorldObj();
 		const result: TileEntityLargeRailCore[] = [];
 		for (let i = 0; i < positions.size(); i++) {
 			const p = positions.get(i);

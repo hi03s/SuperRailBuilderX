@@ -50,7 +50,8 @@ function syncProtection(entity: EntityVehicle, player: EntityPlayer): void {
 			locked[SRBXApiCompat.getRailCorePos(cores[i]).join(",")] = true;
 	}
 	const data = entity.getResourceState().getDataMap();
-	const json = JSON.stringify(locked);
+	// DataMap's native wire format uses commas as separators.
+	const json = encodeURIComponent(JSON.stringify(locked));
 	if (data.getString("railLockingStates") !== json)
 		data.setString("railLockingStates", json, 1);
 }

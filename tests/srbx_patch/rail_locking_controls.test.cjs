@@ -229,6 +229,36 @@ for (const target of ["kaizpatch", "appleextended"]) {
 		2,
 		target + " resolves sections",
 	);
+	if (target === "kaizpatch") {
+		const sourceResolver = resolver.getRailProtectionCores;
+		const directory =
+			"dist/assets/minecraft/__targets__/kaizpatch/scripts/superrailbuilderx";
+		const builtFile = fs
+			.readdirSync(directory)
+			.find((file) =>
+				/^SRBXApiCompat\.__rtmx_.*\.compat\.js$/.test(file),
+			);
+		const built = fs.readFileSync(path.join(directory, builtFile), "utf8");
+		const body = built.match(
+			/SRBXApiCompat\.getRailProtectionCores = (function \(core\) \{[\s\S]*?\n      \});/,
+		)[1];
+		assert(body.includes("func_145831_w()"), "Kaiz uses SRG world getter");
+		assert(!body.includes("getWorldObj()"), "no unmapped vanilla method");
+		resolver.getRailProtectionCores = vm.runInContext(
+			"(" + body + ")",
+			ctx,
+		);
+		const runtimeCore = {
+			func_145831_w: () => ({}),
+			getRailGroupCorePositions: sectionA.getRailGroupCorePositions,
+		};
+		assert.equal(
+			resolver.getRailProtectionCores(runtimeCore).length,
+			2,
+			"execute built Kaiz group resolver with runtime-only API",
+		);
+		resolver.getRailProtectionCores = sourceResolver;
+	}
 	resolver.getRailCoreAt = () => null;
 	assert.throws(
 		() => resolver.getRailProtectionCores(sectionA),
@@ -251,7 +281,8 @@ const displayEntity = {
 		getDataMap: () => ({
 			getString: () => synchronized,
 			setString: (key, value) => {
-				synchronized = value;
+				// Simulate native DataMap comma-delimited transport.
+				synchronized = value.split(",")[0];
 			},
 		}),
 	}),
