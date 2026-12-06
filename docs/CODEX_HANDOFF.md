@@ -23,6 +23,8 @@
 
 ## 作業中
 
+- 2026-12-06 ローカルCodex: AE/Kaizの保護切替不成立を修正。論理レールと物理セクションの対応、切替後検証・診断を調査し、回帰と開発ZIPを更新する。
+
 
 
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
