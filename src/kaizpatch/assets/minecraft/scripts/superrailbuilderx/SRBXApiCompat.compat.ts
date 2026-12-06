@@ -175,6 +175,30 @@ declare const Packages: {
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getRailProtectionCores(
+		core: TileEntityLargeRailCore,
+	): TileEntityLargeRailCore[] {
+		if (!this.isSectionCore(core)) return [core];
+		const positions = core.getRailGroupCorePositions();
+		if (!positions || positions.size() === 0)
+			throw new Error("rail_group_unavailable");
+		const world = core.getWorldObj();
+		const result: TileEntityLargeRailCore[] = [];
+		for (let i = 0; i < positions.size(); i++) {
+			const p = positions.get(i);
+			const member = this.getRailCoreAt(world, p[0], p[1], p[2]);
+			if (
+				!member ||
+				this.getRailCorePos(member).join(",") !==
+					[p[0], p[1], p[2]].join(",") ||
+				this.getRailPositionCandidateKey(member) !==
+					this.getRailPositionCandidateKey(core)
+			)
+				throw new Error("rail_group_changed_or_unloaded");
+			if (result.indexOf(member) < 0) result.push(member);
+		}
+		return result;
+	}
 	static getRailCoreAt(
 		world: net.minecraft.world.World,
 		x: number,

@@ -11,6 +11,11 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 import { GlStateManager } from "net.minecraft.client.renderer";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getRailProtectionCores(
+		core: TileEntityLargeRailCore,
+	): TileEntityLargeRailCore[] {
+		return [core];
+	}
 	static getRailCoreAt(
 		world: net.minecraft.world.World,
 		x: number,

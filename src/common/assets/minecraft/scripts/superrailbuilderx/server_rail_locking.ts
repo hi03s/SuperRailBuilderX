@@ -40,8 +40,13 @@ function syncProtection(entity: EntityVehicle, player: EntityPlayer): void {
 	);
 	const locked: { [position: string]: boolean } = {};
 	for (let i = 0; i < cores.length; i++) {
-		const snapshot = SRBXRailProtection.capture(cores[i]);
-		if (snapshot && snapshot.getBoolean("Unbreakable"))
+		const members = SRBXApiCompat.getRailProtectionCores(cores[i]);
+		if (
+			members.some((member) => {
+				const snapshot = SRBXRailProtection.capture(member);
+				return !!(snapshot && snapshot.getBoolean("Unbreakable"));
+			})
+		)
 			locked[SRBXApiCompat.getRailCorePos(cores[i]).join(",")] = true;
 	}
 	const data = entity.getResourceState().getDataMap();
@@ -78,7 +83,8 @@ function process(
 	)
 		return "invalid_request";
 	const playerPos = SRBXApiCompat.getPlayerPosition(player);
-	const cores: { core: any; key: string; snapshot: any }[] = [];
+	const cores: { core: any; key: string; snapshot: any; lock: boolean }[] =
+		[];
 	const seen: { [key: string]: boolean } = {};
 	for (let i = 0; i < request.targets.length; i++) {
 		const target = request.targets[i];
@@ -113,19 +119,45 @@ function process(
 		const key = position.join(",");
 		if (seen[key]) continue;
 		seen[key] = true;
-		if (SRBXRailProtection.isExternallyLocked(core))
-			return "external_locked";
-		cores.push({ core, key, snapshot: SRBXRailProtection.capture(core) });
+		const members = SRBXApiCompat.getRailProtectionCores(core);
+		const snapshots = members.map((member) =>
+			SRBXRailProtection.capture(member),
+		);
+		const lock = !snapshots.some(
+			(snapshot) => snapshot && snapshot.getBoolean("Unbreakable"),
+		);
+		for (let j = 0; j < members.length; j++) {
+			if (SRBXRailProtection.isExternallyLocked(members[j]))
+				return "external_locked";
+			const memberKey = SRBXApiCompat.getRailCorePos(members[j]).join(
+				",",
+			);
+			if (cores.some((entry) => entry.key === memberKey)) continue;
+			cores.push({
+				core: members[j],
+				key: memberKey,
+				snapshot: snapshots[j],
+				lock,
+			});
+		}
 	}
 	try {
 		for (let i = 0; i < cores.length; i++) {
-			const result = SRBXRailProtection.toggle(cores[i].core);
-			if (result === "external") throw new Error("external_locked");
+			const entry = cores[i];
+			if (entry.lock) SRBXRailProtection.protect(entry.core);
+			else SRBXRailProtection.remove(entry.core);
+			const actual = SRBXRailProtection.capture(entry.core);
+			if (!!(actual && actual.getBoolean("Unbreakable")) !== entry.lock)
+				throw new Error("protection_verification_failed:" + entry.key);
 		}
 		return "ok";
 	} catch (error) {
 		for (let i = 0; i < cores.length; i++)
+			// Restore every physical section if any update or verification failed.
 			SRBXRailProtection.restore(cores[i].core, cores[i].snapshot);
+		NGTLog.debug(
+			`[SuperRailBuilderX locking] transaction failed: ${error}`,
+		);
 		return String(error).indexOf("external_locked") >= 0
 			? "external_locked"
 			: "internal_error";
@@ -182,10 +214,8 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 	);
 	if (!request) return;
 	try {
-		const result = SRBXRailProtectionSession.run(
-			SRBXApiCompat.getWorld(entity),
-			() => process(entity, host!, request),
-		);
+		// Protection-only requests must not trigger geometry re-protection.
+		const result = process(entity, host!, request);
 		refreshProtection(entity, host);
 		dataMap.setString("railLockingResult", result, 1);
 		NGTLog.debug(

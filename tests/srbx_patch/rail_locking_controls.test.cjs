@@ -52,7 +52,8 @@ for (const color of ["ff66aa", "99cc33", "cc3377", "668800", "ff3333"])
 	assert(client.includes('"' + color + '"'), "locking color " + color);
 assert(client.includes("icon_locking.png"));
 assert(server.includes("railLockingRequest"));
-assert(server.includes("SRBXRailProtection.toggle"));
+assert(server.includes("protection_verification_failed"));
+assert(!server.includes("SRBXRailProtectionSession.run("));
 
 function fn(source, name) {
 	const start = source.indexOf("function " + name + "(");
@@ -104,10 +105,20 @@ const api = {
 	getRailPositionCandidateKey: () => "switch",
 	getRailMapsForTool: () => [{}, {}],
 	getRailCorePos: () => [1, 2, 3],
+	getRailProtectionCores: (value) => [value],
 };
 const protection = {
 	isExternallyLocked: () => false,
-	capture: () => null,
+	capture: () =>
+		toggles > 0
+			? { getBoolean: () => true, func_74767_n: () => true }
+			: null,
+	protect: () => {
+		toggles++;
+	},
+	remove: () => {
+		toggles = 0;
+	},
 	toggle: () => {
 		toggles++;
 		return "locked";
@@ -115,6 +126,7 @@ const protection = {
 	restore: () => {},
 };
 const serverContext = vm.createContext({
+	NGTLog: { debug: () => {} },
 	SRBXApiCompat: api,
 	SRBXRailProtection: protection,
 	MAX_TARGETS: 256,
@@ -137,6 +149,93 @@ const status = serverContext.process(
 );
 assert.equal(status, "ok");
 assert.equal(toggles, 1, "a switch core toggles once for both RailMaps");
+
+const sectionA = { pos: [1, 2, 3], locked: true };
+const sectionB = { pos: [4, 2, 3], locked: true };
+api.getRailCoreAt = () => sectionA;
+api.getRailCorePos = (value) => value.pos || [1, 2, 3];
+api.getRailProtectionCores = () => [sectionA, sectionB];
+function nbt(value) {
+	return value ? { getBoolean: () => true, func_74767_n: () => true } : null;
+}
+protection.capture = (value) => nbt(value.locked);
+protection.protect = (value) => {
+	value.locked = true;
+};
+protection.remove = (value) => {
+	value.locked = false;
+};
+protection.restore = (value, saved) => {
+	value.locked = !!saved;
+};
+const request = {
+	action: "toggle",
+	targets: [{ core: [1, 2, 3], railKey: "switch", mapIndex: 0 }],
+};
+assert.equal(serverContext.process({}, {}, request), "ok");
+assert(!sectionA.locked && !sectionB.locked, "unlock every physical section");
+sectionB.locked = true;
+assert.equal(serverContext.process({}, {}, request), "ok");
+assert(
+	!sectionA.locked && !sectionB.locked,
+	"partial protection is fully cleared",
+);
+assert.equal(serverContext.process({}, {}, request), "ok");
+assert(sectionA.locked && sectionB.locked, "relock every section");
+protection.remove = (value) => {
+	if (value !== sectionB) value.locked = false;
+};
+assert.equal(serverContext.process({}, {}, request), "internal_error");
+assert(
+	sectionA.locked && sectionB.locked,
+	"failed verification rolls back all sections",
+);
+api.getRailProtectionCores = (value) => [value];
+
+// Execute the target-specific group resolver, not just a mocked group result.
+const ts = require("../../node_modules/.pnpm/node_modules/typescript");
+for (const target of ["kaizpatch", "appleextended"]) {
+	const source = fs.readFileSync(
+		`src/${target}/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat.compat.ts`,
+		"utf8",
+	);
+	const start = source.indexOf("static getRailProtectionCores(");
+	const end = source.indexOf("\n\tstatic ", start + 1);
+	const method = source.slice(start, end);
+	const ctx = vm.createContext({
+		AppleExtendedRailCompat: { isSectionCore: () => true },
+	});
+	vm.runInContext(
+		ts.transpileModule(
+			`class Resolver { ${method} } globalThis.Resolver = Resolver;`,
+			{ compilerOptions: { target: ts.ScriptTarget.ES2018 } },
+		).outputText,
+		ctx,
+	);
+	const resolver = ctx.Resolver;
+	resolver.isSectionCore = () => true;
+	resolver.getRailCorePos = (value) => value.pos;
+	resolver.getRailPositionCandidateKey = () => "logical";
+	const members = [sectionA, sectionB];
+	resolver.getRailCoreAt = (world, x) =>
+		members.find((member) => member.pos[0] === x);
+	sectionA.getWorld = sectionA.getWorldObj = () => ({});
+	sectionA.getRailGroupCorePositions = () => ({
+		size: () => 2,
+		get: (i) => members[i].pos,
+	});
+	assert.equal(
+		resolver.getRailProtectionCores(sectionA).length,
+		2,
+		target + " resolves sections",
+	);
+	resolver.getRailCoreAt = () => null;
+	assert.throws(
+		() => resolver.getRailProtectionCores(sectionA),
+		/unloaded/,
+		target + " rejects missing sections",
+	);
+}
 
 // Native client protection records may remain stale after a server unlock.
 // All three highlight priorities must use the same authoritative snapshot.

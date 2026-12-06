@@ -14,6 +14,7 @@ const requests = [
 	"platformBuilderRequest",
 	"crossoverBuilderRequest",
 	"railDeleteRequest",
+	"railLockingRequest",
 	"srbxToolSwitchRequest",
 ];
 const servers = [
@@ -26,6 +27,7 @@ const servers = [
 	"server_platform_builder",
 	"server_crossover_builder",
 	"server_rail_delete",
+	"server_rail_locking",
 ];
 const renderers = [
 	"render_builder1",
@@ -36,6 +38,7 @@ const renderers = [
 	"render_branch_builder",
 	"render_platform_builder",
 	"render_rail_delete",
+	"render_rail_locking",
 ];
 const read = (root, name, extension) =>
 	fs.readFileSync(path.join(root, name + extension), "utf8");
@@ -255,7 +258,7 @@ assert(
 const modelNames = fs
 	.readdirSync("src/common/json")
 	.filter((name) => /^ModelVehicle_SuperRailBuilderX.*\.json$/.test(name));
-assert.equal(modelNames.length, 10);
+assert.equal(modelNames.length, 11);
 const usedServers = new Set();
 for (const name of modelNames) {
 	const model = JSON.parse(
@@ -265,7 +268,7 @@ for (const name of modelNames) {
 	assert(servers.includes(server), name);
 	usedServers.add(server);
 }
-assert.equal(usedServers.size, 9);
+assert.equal(usedServers.size, 10);
 console.log(
-	`SRBX version routes: ${executions} real server update rejections, 10 models, 9 server and all renderer request routes passed`,
+	`SRBX version routes: ${executions} real server update rejections, 11 models, 10 server and all renderer request routes passed`,
 );
