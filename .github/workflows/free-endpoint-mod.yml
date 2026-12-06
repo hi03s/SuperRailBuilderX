@@ -30,6 +30,13 @@ jobs:
               with:
                   node-version: 22.17.0
                   cache: pnpm
+            # The Gradle launcher uses Java 25, but compileMcLauncherJava needs 8.
+            # Install 8 first so the following setup leaves JAVA_HOME on 25.
+            - name: Install Java 8 compiler for type generation
+              uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "8"
             - uses: actions/setup-java@v4
               with:
                   distribution: temurin
@@ -38,6 +45,14 @@ jobs:
                   cache-dependency-path: |
                       pnpm-lock.yaml
                       rtmx.json
+            - name: Configure Gradle Java toolchain discovery
+              shell: bash
+              run: |
+                  test -x "$JAVA_HOME_8_X64/bin/javac"
+                  test -x "$JAVA_HOME_25_X64/bin/java"
+                  gradle_config_dir="${GRADLE_USER_HOME:-$HOME/.gradle}"
+                  mkdir -p "$gradle_config_dir"
+                  printf '\norg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64\n' >> "$gradle_config_dir/gradle.properties"
             - name: Build and test both patch-only JARs (Java 8 bytecode)
               run: python3 mod/build.py --test
             - uses: actions/cache/restore@v4

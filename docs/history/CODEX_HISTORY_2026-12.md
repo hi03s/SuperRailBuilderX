@@ -1,5 +1,11 @@
 # 2026年12月の作業履歴
 
+## 2026-12-07 ローカルCodex: Actionsの型生成用Java 8不足を修正
+
+- 開始記録`2a9911d`。ユーザー依頼で[失敗実行47665719912](https://github.com/hi03s/SuperRailBuilderX/actions/runs/47665719912)のジョブログを確認。Install and generate model pack typesでcompileMcLauncherJavaがJava 8ツールチェーンを発見できず停止していた。Java 25でGradleを起動する構成に対し、Java 8導入が型生成より後だった。レール回帰テストへ到達する前の失敗。
+- free-endpoint-mod.yml/release.ymlとも型生成前にJava 8→25の順でsetup-javaを実行し、Gradle起動用JAVA_HOMEを25に維持。Gradleユーザープロパティorg.gradle.java.installations.fromEnvにJAVA_HOME_8_X64/JAVA_HOME_25_X64を登録し、両JDKの実行ファイル存在も事前検査する。通常CI後半のJava 8/Nashornテスト環境は維持。
+- 検証: 両YAMLをPrettierで解析・整形確認成功、git diff --check成功。ローカルの生成再実行は既知の外部依存取得制約に従い省略。実際のLinuxツールチェーン解決はpush後のActionsで確認する。SRBX本体/ツールキット/Modは未変更のため開発ZIP再生成なし。
+
 ## 2026-12-07 ローカルCodex: 不完全な近隣グループによる保護表示同期の全体停止を修正
 
 - 開始記録`25843cc`。latest-KaizPatch2.logにdisplay sync deferred: rail_group_changed_or_unloadedが繰り返され、切替result=okは成立していた。表示用の近隣112m検索で1グループの取得失敗が同期全体を中断していた。AEの強調表示は解決報告を受領したが、同じ共通処理を使うため同条件で波及し得ることを確認し同時対応。

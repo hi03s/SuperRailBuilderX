@@ -23,7 +23,6 @@
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: GitHub Actionsの型生成時Java 8不足を修正。通常/リリースのJDK導入順とGradleツールチェーン検出を確認・整備する。
 
 
 
@@ -58,6 +57,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: Actionsの型生成前にJava 8/25を導入し、Gradleツールチェーン探索を明示。通常/リリース両workflowの構文・整形・差分確認成功。CI実行結果はpush後に確認、SRBX本体/配布ZIP変更なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 不完全な近隣グループがあっても保護表示の同期を継続するよう修正。AE/Kaiz双方の波及回帰、4build/関連4テスト群/ZIP照合成功。AE既存表示の解決報告を反映。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Kaizの型絞込後API未変換とAEのDataMapカンマによるJSON欠落を修正。生成JSのSRG呼出実行/区切り通信回帰、4build/全17テスト群/ZIP照合成功。実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-06 ローカルCodex: AE/Kaiz保護切替を全物理セクション一括処理へ修正し、形状編集の自動再保護経路から分離。変更後検証/失敗時復元を追加。4build/17テスト群成功、実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

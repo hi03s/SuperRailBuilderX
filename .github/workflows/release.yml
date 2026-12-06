@@ -33,7 +33,13 @@ jobs:
                   node-version: 22.17.0
                   cache: pnpm
 
-            - name: Set up Java
+            - name: Install Java 8 compiler for type generation
+              uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "8"
+
+            - name: Set up Java 25 for Gradle
               uses: actions/setup-java@v4
               with:
                   distribution: temurin
@@ -42,6 +48,15 @@ jobs:
                   cache-dependency-path: |
                       pnpm-lock.yaml
                       rtmx.json
+
+            - name: Configure Gradle Java toolchain discovery
+              shell: bash
+              run: |
+                  test -x "$JAVA_HOME_8_X64/bin/javac"
+                  test -x "$JAVA_HOME_25_X64/bin/java"
+                  gradle_config_dir="${GRADLE_USER_HOME:-$HOME/.gradle}"
+                  mkdir -p "$gradle_config_dir"
+                  printf '\norg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64\n' >> "$gradle_config_dir/gradle.properties"
 
             - name: Verify release notes
               shell: bash
