@@ -1,5 +1,13 @@
 # 2026年12月の作業履歴
 
+## 2026-12-07 ローカルCodex: 共通数値入力メニューとKaiz DataFormを調査
+
+- 開始記録`9c0ee12`。前作業のActions修正`22c5d0c`は開発者からビルド完了報告を受領済み。今回は調査のみ。
+- KaizPatchX v1.10.4タグのGuiDataForm/Config/Validator/Packet/Providerと車両型の一次ソース、Kaiz/AE生成API、SRBXToolWheel/render_builder1/render_cant_formatterを確認。SRBX車両はDataFormProviderではなく、ネイティブcustomForm追加だけでは対応しない。AEに同名互換機構は確認できていない。
+- ホイールのJava.extend(GuiScreen)を土台に、GuiTextField/GuiButtonをtarget別compatで生成する共通フォーム方式を推奨。ユーザーの追加質問に合わせ、箱の描画だけでなくフォーカス、キー転送、クリック、カーソル更新、閉じた後の入力遮断まで必要な処理を整理した。
+- 速度/軌間/R/Lの設定画面案、A/B共有スクリプト、直線半径10000の既存表現、Bの1〜512m、Aの端点固定条件、設計軌間と見た目幅の区別、疑似緩和曲線の最短長基準とベジェ実長の課題を調査資料へ記載。docs/READMEにリンクを追加。
+- 検証: 一次ソース/型宣言/既存コードの照合、新規資料Prettier、git diff --check。フォーム実装・GUI実機・線形計算試験は未実施。本体変更なしのためbuild/開発ZIP更新なし。既存ユーザー画像変更を保持。
+
 ## 2026-12-07 ローカルCodex: Actionsの型生成用Java 8不足を修正
 
 - 開始記録`2a9911d`。ユーザー依頼で[失敗実行47665719912](https://github.com/hi03s/SuperRailBuilderX/actions/runs/47665719912)のジョブログを確認。Install and generate model pack typesでcompileMcLauncherJavaがJava 8ツールチェーンを発見できず停止していた。Java 25でGradleを起動する構成に対し、Java 8導入が型生成より後だった。レール回帰テストへ到達する前の失敗。

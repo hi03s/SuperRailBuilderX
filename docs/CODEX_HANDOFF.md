@@ -23,7 +23,6 @@
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: Kaiz CustomForm/DataForm相当のSRBX共通入力メニューを調査。生成A/Bの速度・レール幅、将来の半径・長さ直接入力についてKaiz/AEのAPIと操作・同期設計を整理する。本体実装は行わない。前作業のActions修正22c5d0cは開発者からビルド完了報告受領済み。
 
 
 
@@ -34,6 +33,8 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+
+- 生成A/Bの数値入力メニューはホイールのGuiScreenを土台に共通部品化できる見込み。設定キー、軌間の意味、Aの拘束条件、緩和長の設計基準は実装前に確定する。[調査](research/rail-parameter-menu.md)。
 
 - 2026-12-07、AEの保護切替・強調表示解決とKaizの切替成功を受領。Kaiz表示欠落は近隣の不完全グループが同期全体を中断する問題として修正。AEにも同じ波及性があるため共通処理で対応済み。最新ZIPでKaiz強調表示を再確認する。
 
@@ -59,6 +60,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: CustomForm/共通入力画面を調査。GuiScreenにGuiTextField/GuiButtonを配置する方式を推奨し、生成A/Bへの設定入力案・compat差・線形制約を整理。実装/実機なし。[調査](research/rail-parameter-menu.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Actionsの型生成前にJava 8/25を導入し、Gradleツールチェーン探索を明示。通常/リリース両workflowの構文・整形・差分確認成功。CI実行結果はpush後に確認、SRBX本体/配布ZIP変更なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 不完全な近隣グループがあっても保護表示の同期を継続するよう修正。AE/Kaiz双方の波及回帰、4build/関連4テスト群/ZIP照合成功。AE既存表示の解決報告を反映。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Kaizの型絞込後API未変換とAEのDataMapカンマによるJSON欠落を修正。生成JSのSRG呼出実行/区切り通信回帰、4build/全17テスト群/ZIP照合成功。実機再確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
