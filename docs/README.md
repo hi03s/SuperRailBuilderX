@@ -5,7 +5,7 @@
 - 導入方法・動作環境は[トップREADME](../README.md)を参照してください。
 - [レール生成A](user-guide/builder1.md)・[レール生成B](user-guide/builder2.md)
 - [線路分割](user-guide/rail-splitter.md)・[複線コピー](user-guide/double-track-copy.md)
-- [レール移動](user-guide/rail-mover.md)
+- [レール移動](user-guide/rail-mover.md)・[レール撤去](user-guide/rail-delete.md)
 - [組ホーム](user-guide/platform-builder.md)
 - [渡り線生成](user-guide/crossover-builder.md)
 - [カント整形](user-guide/cant-formatter.md)・[分岐生成](user-guide/branch-builder.md)

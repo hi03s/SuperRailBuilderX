@@ -274,4 +274,23 @@ export class SRBXApiCompat {
 		removed: Array<{ core: RailCorePos; key: string }>;
 		refreshed: Array<{ core: RailCorePos; key: string }>;
 	} | null;
+
+	static validateRailDeleteCore(
+		world: World,
+		core: TileEntityLargeRailCore,
+	): string;
+	static captureRailDelete(
+		core: TileEntityLargeRailCore,
+		selected: number[],
+	): any;
+	static removeRailDeleteCore(
+		world: World,
+		core: TileEntityLargeRailCore,
+	): void;
+	static createRailDeleteRecord(
+		world: World,
+		player: EntityPlayer,
+		record: any,
+		survivors: boolean,
+	): Array<{ core: RailCorePos; key: string }> | null;
 }

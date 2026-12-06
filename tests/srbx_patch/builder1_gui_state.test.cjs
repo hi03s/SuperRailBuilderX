@@ -391,8 +391,8 @@ for (const failure of [
 	if (failure === "wheel") {
 		assert.equal(
 			primitives.length,
-			21,
-			"One dimming rectangle, eight sectors, two circles and eight dividers",
+			context.SRBX_TOOLS.length * 2 + 3,
+			"One dimming rectangle, tool sectors, two circles and tool dividers",
 		);
 		const layout = context.wheelLayout(320, 240);
 		for (const shape of primitives.slice(1)) {
@@ -406,16 +406,20 @@ for (const failure of [
 				);
 			}
 		}
-		assert.equal(tiles.length, 9, "Wheel draws eight tool icons");
+		assert.equal(
+			tiles.length,
+			context.SRBX_TOOLS.length,
+			"Wheel draws every tool icon",
+		);
 		assert.equal(
 			labels.length,
-			11,
-			"Wheel shows eight names, hole label and instructions",
+			context.SRBX_TOOLS.length + 2,
+			"Wheel shows every name, hole label and instructions",
 		);
 		assert.equal(labels[0].s, "レール生成A");
 		assert.equal(labels[2].color, 0xffff55, "Selected tool name is yellow");
-		assert.equal(labels[9].s, "変更なし");
-		assert(labels[10].s.includes("TAB"));
+		assert.equal(labels[context.SRBX_TOOLS.length].s, "変更なし");
+		assert(labels[context.SRBX_TOOLS.length + 1].s.includes("TAB"));
 	}
 	if (failure && failure.endsWith("-gl")) {
 		assert.equal(context.guiRenderingDisabled, true);

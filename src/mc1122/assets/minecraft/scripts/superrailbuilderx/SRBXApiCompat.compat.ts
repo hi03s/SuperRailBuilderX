@@ -540,4 +540,31 @@ export class SRBXApiCompat {
 	static consumeLastBranchClientUpdate(): null {
 		return null;
 	}
+
+	static validateRailDeleteCore(
+		_world: net.minecraft.world.World,
+		_core: TileEntityLargeRailCore,
+	): string {
+		return "unsupported_target";
+	}
+	static captureRailDelete(
+		_core: TileEntityLargeRailCore,
+		_selected: number[],
+	): any {
+		return null;
+	}
+	static removeRailDeleteCore(
+		_world: net.minecraft.world.World,
+		_core: TileEntityLargeRailCore,
+	): void {
+		throw new Error("unsupported_target");
+	}
+	static createRailDeleteRecord(
+		_world: net.minecraft.world.World,
+		_player: net.minecraft.entity.player.EntityPlayer,
+		_record: any,
+		_survivors: boolean,
+	): Array<{ core: [number, number, number]; key: string }> | null {
+		return null;
+	}
 }

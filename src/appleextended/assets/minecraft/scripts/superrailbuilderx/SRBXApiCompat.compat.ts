@@ -625,4 +625,40 @@ export class SRBXApiCompat {
 	static consumeLastBranchClientUpdate() {
 		return AppleExtendedRailToolsCompat.consumeLastSplitClientUpdate();
 	}
+
+	static validateRailDeleteCore(
+		world: net.minecraft.world.World,
+		core: TileEntityLargeRailCore,
+	): string {
+		return AppleExtendedRailToolsCompat.validateRailDeleteCore(world, core);
+	}
+	static captureRailDelete(
+		core: TileEntityLargeRailCore,
+		selected: number[],
+	): any {
+		return AppleExtendedRailToolsCompat.captureRailDelete(
+			core.getWorld(),
+			core,
+			selected,
+		);
+	}
+	static removeRailDeleteCore(
+		world: net.minecraft.world.World,
+		core: TileEntityLargeRailCore,
+	): void {
+		AppleExtendedRailCompat.breakRail(world, core);
+	}
+	static createRailDeleteRecord(
+		world: net.minecraft.world.World,
+		player: net.minecraft.entity.player.EntityPlayer,
+		record: any,
+		survivors: boolean,
+	): Array<{ core: [number, number, number]; key: string }> | null {
+		return AppleExtendedRailToolsCompat.createRailDeleteRecord(
+			world,
+			player,
+			record,
+			survivors,
+		);
+	}
 }

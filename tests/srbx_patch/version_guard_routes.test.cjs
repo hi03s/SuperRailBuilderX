@@ -13,6 +13,7 @@ const requests = [
 	"branchBuilderRequest",
 	"platformBuilderRequest",
 	"crossoverBuilderRequest",
+	"railDeleteRequest",
 	"srbxToolSwitchRequest",
 ];
 const servers = [
@@ -24,6 +25,7 @@ const servers = [
 	"server_branch_builder",
 	"server_platform_builder",
 	"server_crossover_builder",
+	"server_rail_delete",
 ];
 const renderers = [
 	"render_builder1",
@@ -33,6 +35,7 @@ const renderers = [
 	"render_cant_formatter",
 	"render_branch_builder",
 	"render_platform_builder",
+	"render_rail_delete",
 ];
 const read = (root, name, extension) =>
 	fs.readFileSync(path.join(root, name + extension), "utf8");
@@ -52,6 +55,7 @@ for (const name of servers.concat(renderers)) {
 		);
 }
 const guardScript = read(distRoot, "SRBXVersionGuard", ".js");
+const protocol = guardScript.match(/SRBX_LOCAL_PROTOCOL = "([^"]+)"/)[1];
 assert(
 	!/\bexports\./.test(guardScript),
 	"runtime module must not depend on CommonJS exports",
@@ -116,7 +120,9 @@ function fixture(onUpdateScript) {
 				this.map.set(key, value);
 			}
 		},
-		SRBX_TOOL_REQUESTS: requests.slice(0, 8),
+		SRBX_TOOL_REQUESTS: requests.filter(
+			(key) => key !== "srbxToolSwitchRequest",
+		),
 		NGTOBuilderUtil: util,
 		NGTLog: { debug() {}, sendChatMessage() {} },
 		EntityPlayer: class {},
@@ -127,7 +133,13 @@ function fixture(onUpdateScript) {
 		processRequest: forbidden,
 		process: forbidden,
 		SRBXApiCompat: compat,
-		SRBXRailProtectionSession: { retry() {}, run(_, action) { return action(); }, touchPositions() {} },
+		SRBXRailProtectionSession: {
+			retry() {},
+			run(_, action) {
+				return action();
+			},
+			touchPositions() {},
+		},
 	});
 	for (const alias of (switchScript + onUpdateScript).match(
 		/RTMX_COMPAT_\w+/g,
@@ -165,12 +177,16 @@ for (const server of servers) {
 	for (const key of requests) {
 		for (const request of [
 			{ action: "apply" },
-			{ action: "apply", srbxVersion: "0.3.2", srbxProtocol: "1" },
-			{ action: "apply", srbxVersion: packageVersion, srbxProtocol: "1" },
+			{ action: "apply", srbxVersion: "0.3.2", srbxProtocol: protocol },
 			{
 				action: "apply",
 				srbxVersion: packageVersion,
-				srbxProtocol: "1",
+				srbxProtocol: protocol,
+			},
+			{
+				action: "apply",
+				srbxVersion: packageVersion,
+				srbxProtocol: protocol,
 				srbxNonce: "old-nonce",
 			},
 		]) {
@@ -211,7 +227,7 @@ matched.data.setString(
 	JSON.stringify({
 		action: "apply",
 		srbxVersion: packageVersion,
-		srbxProtocol: "1",
+		srbxProtocol: protocol,
 		srbxNonce: "fixture-nonce",
 	}),
 );
@@ -239,7 +255,7 @@ assert(
 const modelNames = fs
 	.readdirSync("src/common/json")
 	.filter((name) => /^ModelVehicle_SuperRailBuilderX.*\.json$/.test(name));
-assert.equal(modelNames.length, 9);
+assert.equal(modelNames.length, 10);
 const usedServers = new Set();
 for (const name of modelNames) {
 	const model = JSON.parse(
@@ -249,7 +265,7 @@ for (const name of modelNames) {
 	assert(servers.includes(server), name);
 	usedServers.add(server);
 }
-assert.equal(usedServers.size, 8);
+assert.equal(usedServers.size, 9);
 console.log(
-	`SRBX version routes: ${executions} real server update rejections, 9 models, 8 server and all renderer request routes passed`,
+	`SRBX version routes: ${executions} real server update rejections, 10 models, 9 server and all renderer request routes passed`,
 );

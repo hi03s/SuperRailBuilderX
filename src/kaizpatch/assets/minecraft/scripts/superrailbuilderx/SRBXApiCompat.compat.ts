@@ -1,3 +1,4 @@
+import { SRBXRailDelete } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXServerModelLookup } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXServerModelLookup";
 import {
 	SRBXSingleCrossoverSplit,
@@ -6530,5 +6531,241 @@ export class SRBXApiCompat {
 
 	static consumeLastBranchClientUpdate(): SplitClientUpdate | null {
 		return this.consumeLastSplitClientUpdate();
+	}
+
+	static validateRailDeleteCore(
+		world: net.minecraft.world.World,
+		core: TileEntityLargeRailCore,
+	): string {
+		if (world.isRemote) return "invalid_request";
+		if (core.isLogicalRailOccupied()) return "rail_occupied";
+		const versionData = new NBTTagCompound();
+		core.writeToNBT(versionData);
+		if (
+			versionData.getInteger("fixRTMRailMapVersion") !==
+			RailMapBasic.fixRTMRailMapVersionCurrent
+		)
+			return "unsupported_rail_version";
+		if (this.isSectionCore(core)) {
+			const group = core.getRailGroupCorePositions();
+			if (!group || !group.size()) return "invalid_rail";
+			for (let i = 0; i < group.size(); i++) {
+				const p = group.get(i);
+				if (!world.blockExists(p[0], p[1], p[2]))
+					return "path_unloaded";
+				const tile = world.getTileEntity(p[0], p[1], p[2]);
+				if (
+					!(tile instanceof TileEntityLargeRailCore) ||
+					!core.isSameLogicalRail(tile)
+				)
+					return "rail_changed";
+				if (tile.isLogicalRailOccupied()) return "rail_occupied";
+			}
+		}
+		const maps: import("jp.ngt.rtm.rail.util").RailMap[] =
+			this.getRailMapsForTool(core);
+		if (!maps.length || maps.length > 32) return "invalid_rail";
+		for (const map of maps) {
+			if (
+				!map ||
+				!isFinite(map.getLength()) ||
+				map.getLength() <= 0 ||
+				map.getLength() > 4096
+			)
+				return "invalid_rail";
+			const blocks: java.util.List<JavaIntArray> = map.getRailBlockList(
+				core.getProperty(),
+			);
+			for (let i = 0; i < blocks.size(); i++) {
+				const p = blocks.get(i);
+				if (!world.blockExists(p[0], p[1], p[2]))
+					return "path_unloaded";
+			}
+		}
+		return "ok";
+	}
+
+	static captureRailDelete(
+		core: TileEntityLargeRailCore,
+		selected: number[],
+	): any {
+		const maps: import("jp.ngt.rtm.rail.util").RailMap[] =
+			this.getRailMapsForTool(core);
+		const world = this.getCoreWorld(core);
+		const positions = this.getEditableRailPositions(core);
+		if (!positions || positions.length < 2) return null;
+		const subRails = new ArrayList<RailProperty>();
+		for (let i = 0; i < core.subRails.size(); i++)
+			subRails.add(this.cloneRailProperty(core.subRails.get(i)));
+		const source: SplitUndoRecord = {
+			positions: this.copyRailPositions(positions),
+			property: this.cloneRailProperty(core.getProperty()),
+			signal: core.getSignal(),
+			subRails,
+			created: [],
+			wasSectioned: this.isSectionCore(core),
+		};
+		const normals: RailPosition[][] = [],
+			footprints: Array<Array<[number, number, number]>> = [];
+		if (core instanceof TileEntityLargeRailSwitchCore)
+			for (let i = 0; i < maps.length; i++) {
+				if (selected.indexOf(i) >= 0) continue;
+				normals.push([
+					this.withSwitchType(maps[i].getStartRP(), 0),
+					this.withSwitchType(maps[i].getEndRP(), 0),
+				]);
+				const blocks: java.util.List<JavaIntArray> = maps[
+					i
+				].getRailBlockList(source.property);
+				const footprint: Array<[number, number, number]> = [];
+				for (let j = 0; j < blocks.size(); j++) {
+					const p = blocks.get(j);
+					footprint.push([p[0], p[1], p[2]]);
+				}
+				footprints.push(footprint);
+			}
+		const owners = normals.map((group) =>
+			group.map((rp) => ({
+				block: [rp.blockX, rp.blockY, rp.blockZ] as [
+					number,
+					number,
+					number,
+				],
+				point: [rp.posX, rp.posY, rp.posZ] as [number, number, number],
+				yaw: rp.anchorYaw,
+			})),
+		);
+		if (
+			!SRBXRailDelete.reserveOwners(owners, footprints, (p) => {
+				const tile = world.getTileEntity(p[0], p[1], p[2]);
+				return (
+					tile instanceof TileEntityLargeRailCore &&
+					!core.isSameLogicalRail(tile)
+				);
+			})
+		)
+			return null;
+		for (let i = 0; i < normals.length; i++)
+			for (let j = 0; j < normals[i].length; j++) {
+				const rp = normals[i][j],
+					owner = owners[i][j];
+				rp.blockX = owner.block[0];
+				rp.blockY = owner.block[1];
+				rp.blockZ = owner.block[2];
+				rp.setPosition(owner.point[0], owner.point[1], owner.point[2]);
+			}
+		return { source, normals };
+	}
+
+	static removeRailDeleteCore(
+		world: net.minecraft.world.World,
+		core: TileEntityLargeRailCore,
+	): void {
+		const pos = this.getRailCorePos(core),
+			status = this.undoBuilderRail(
+				world,
+				pos[0],
+				pos[1],
+				pos[2],
+				this.getRailPositionCandidateKey(core),
+			);
+		if (status !== "ok") throw new Error("delete rejected: " + status);
+	}
+
+	static createRailDeleteRecord(
+		world: net.minecraft.world.World,
+		player: EntityPlayer,
+		record: { source: SplitUndoRecord; normals: RailPosition[][] },
+		survivors: boolean,
+	): Array<{ core: [number, number, number]; key: string }> | null {
+		const source = record.source as SplitUndoRecord;
+		const groups: RailPosition[][] = survivors
+			? record.normals
+			: [source.positions];
+		const created: Array<{ core: [number, number, number]; key: string }> =
+			[];
+		try {
+			for (const group of groups) {
+				let ref: {
+					core: [number, number, number];
+					key: string;
+				} | null = null;
+				if (group.length > 2) {
+					const core = this.createBuilderBasicSwitch(
+						world,
+						this.copyRailPositions(group),
+						this.cloneRailProperty(source.property),
+						[],
+					);
+					if (core)
+						ref = {
+							core: this.getRailCorePos(core),
+							key: this.getRailPositionCandidateKey(core),
+						};
+				} else {
+					const result = this.createBuilderRail(
+						world,
+						player,
+						this.splitPointFromRailPosition(
+							group[0],
+							group[0].anchorLengthHorizontal,
+							group[0].anchorLengthVertical,
+						),
+						this.splitPointFromRailPosition(
+							group[1],
+							group[1].anchorLengthHorizontal,
+							group[1].anchorLengthVertical,
+						),
+						[],
+						undefined,
+						this.cloneRailProperty(source.property),
+						!survivors && !source.wasSectioned,
+						true,
+						false,
+						undefined,
+						undefined,
+						true,
+						false,
+					);
+					if (
+						result.status === "ok" &&
+						result.undoCore &&
+						result.undoKey
+					)
+						ref = { core: result.undoCore, key: result.undoKey };
+				}
+				if (!ref) throw new Error("rail recreate failed");
+				created.push(ref);
+				if (
+					!this.applyBuilderRailState(
+						world,
+						{ undoCore: ref.core },
+						source.signal,
+						source.subRails,
+					)
+				)
+					throw new Error("rail metadata restore failed");
+			}
+			return created;
+		} catch (error) {
+			NGTLog.debug(
+				"[SuperRailBuilderX delete] recreate exception: " + error,
+			);
+			for (let i = created.length - 1; i >= 0; i--) {
+				const ref = created[i],
+					status = this.undoBuilderRail(
+						world,
+						ref.core[0],
+						ref.core[1],
+						ref.core[2],
+						ref.key,
+					);
+				if (status !== "ok")
+					throw new Error(
+						"partial recreation cleanup failed: " + status,
+					);
+			}
+			return null;
+		}
 	}
 }

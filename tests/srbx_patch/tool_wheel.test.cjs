@@ -4,6 +4,9 @@ const fs = require("fs"),
 	assert = require("assert");
 const dir = "dist/assets/minecraft/scripts/superrailbuilderx/";
 const read = (name) => fs.readFileSync(dir + name + ".js", "utf8");
+const protocol = read("SRBXVersionGuard").match(
+	/SRBX_LOCAL_PROTOCOL = "([^"]+)"/,
+)[1];
 const catalog = read("SRBXTools");
 // Preserve labels through AE's regex-replacement-based include expansion.
 const aeCatalog = vm.createContext({});
@@ -20,6 +23,7 @@ assert.deepEqual(
 		"分岐生成",
 		"渡り線生成",
 		"組ホーム",
+		"レール撤去",
 	],
 );
 const alias = "RTMX_COMPAT_scripts_superrailbuilderx_SRBXApiCompat_1js5ute";
@@ -27,7 +31,7 @@ const stampSwitch = (target) =>
 	JSON.stringify({
 		target: String(target),
 		srbxVersion: packageVersion,
-		srbxProtocol: "1",
+		srbxProtocol: protocol,
 		srbxNonce: "wheel-session",
 	})
 		.split(",")
@@ -42,7 +46,7 @@ function setup() {
 	const values = {
 			hostPlayerEntityId: "7",
 			srbxServerVersion: packageVersion,
-			srbxServerProtocol: "1",
+			srbxServerProtocol: protocol,
 			srbxVersionChallenge: "wheel-session",
 			srbxVersionAck: "wheel-session",
 		},
@@ -175,7 +179,8 @@ function setup() {
 	};
 }
 let s = setup();
-assert.equal(s.context.SRBX_TOOLS.length, 9);
+assert.equal(s.context.SRBX_TOOLS.length, 10);
+assert.equal(s.context.toolIndex("SuperRailBuilderX_RailDelete"), 9);
 assert.equal(s.context.toolIndex("SuperRailBuilderX_PlatformBuilder"), 8);
 assert.equal(s.context.toolIndex("SuperRailBuilderX_builder2"), 1);
 for (let i = 0; i < s.context.SRBX_TOOLS.length; i++) {
@@ -192,7 +197,7 @@ assert.equal(switchTarget(s), undefined, "TAB press does not switch");
 screen.func_73863_a(200, 150, 0);
 screen.func_73869_a("", "LEFT");
 screen.func_73863_a(200, 150, 0);
-assert.equal(s.selected(), 8, "Left wraps to the last tool");
+assert.equal(s.selected(), 9, "Left wraps to the last tool");
 screen.func_73869_a("", "RIGHT");
 screen.func_73863_a(200, 150, 0);
 assert.equal(s.selected(), 0, "Right wraps to the first tool");
@@ -279,7 +284,7 @@ for (const [width, height] of [
 	assert.equal(s.context.wheelIndex(layout.inner, 0, 4, layout.inner), 4);
 	assert.equal(
 		s.context.wheelIndex(layout.inner + 0.01, 0, 4, layout.inner),
-		2,
+		Math.round(s.context.SRBX_TOOLS.length / 4),
 	);
 }
 s = setup();

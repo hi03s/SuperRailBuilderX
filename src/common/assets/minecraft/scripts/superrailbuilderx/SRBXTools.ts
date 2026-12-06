@@ -60,6 +60,12 @@ const tools = [
 		model: "SuperRailBuilderX_PlatformBuilder",
 		icon: "icon_platform_builder.png",
 	},
+	{
+		// レール撤去
+		name: toolName("30ec 30fc 30eb 64a4 53bb"),
+		model: "SuperRailBuilderX_RailDelete",
+		icon: "icon_rail_delete.png",
+	},
 ];
 export const SRBX_TOOLS = tools;
 export const SRBX_TOOL_REQUESTS = [
@@ -71,6 +77,7 @@ export const SRBX_TOOL_REQUESTS = [
 	"branchBuilderRequest",
 	"platformBuilderRequest",
 	"crossoverBuilderRequest",
+	"railDeleteRequest",
 ];
 
 export function toolIndex(model: string): number {

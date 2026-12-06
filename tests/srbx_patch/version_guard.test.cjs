@@ -11,6 +11,7 @@ const requests = [
 	"branchBuilderRequest",
 	"platformBuilderRequest",
 	"crossoverBuilderRequest",
+	"railDeleteRequest",
 	"srbxToolSwitchRequest",
 ];
 const chats = [],
@@ -65,7 +66,9 @@ const context = vm.createContext({
 			this.map.set(key, value);
 		}
 	},
-	SRBX_TOOL_REQUESTS: requests.slice(0, 8),
+	SRBX_TOOL_REQUESTS: requests.filter(
+		(key) => key !== "srbxToolSwitchRequest",
+	),
 	NGTOBuilderUtil: util,
 	NGTLog: {
 		sendChatMessage: (_, text) => chats.push(text),
@@ -82,9 +85,11 @@ vm.runInContext(
 	context,
 );
 const guard = context.SRBXVersionGuard;
+const protocol = context.SRBX_PROTOCOL;
+const differentProtocol = String(Number(protocol) + 1);
 const stamp = {
 	srbxVersion: packageVersion,
-	srbxProtocol: "1",
+	srbxProtocol: protocol,
 	srbxNonce: "test-nonce",
 };
 assert.equal(
@@ -118,7 +123,7 @@ assert(
 );
 assert(
 	data.writes.some(
-		(w) => w[0] === "srbxServerProtocol" && w[1] === "1" && w[2] === 1,
+		(w) => w[0] === "srbxServerProtocol" && w[1] === protocol && w[2] === 1,
 	),
 );
 const original = {
@@ -132,7 +137,7 @@ const before = JSON.stringify(original);
 assert(guard.send(data, "builder1Request", original));
 assert.equal(JSON.stringify(original), before);
 assert.equal(sent[sent.length - 1].srbxVersion, packageVersion);
-assert.equal(sent[sent.length - 1].srbxProtocol, "1");
+assert.equal(sent[sent.length - 1].srbxProtocol, protocol);
 assert.equal(sent[sent.length - 1].target, "tool");
 assert.equal(sent[sent.length - 1].srbxNonce, data.getString("srbxVersionAck"));
 assert(data.writes.some((w) => w[0] === "srbxVersionChallenge" && w[2] === 1));
@@ -159,7 +164,7 @@ guard.notifyClient(data, {});
 guard.notifyClient(data, {});
 assert.equal(chats.length, 1);
 assert.equal(logs.length, 1);
-data.setString("srbxServerProtocol", "2", 1);
+data.setString("srbxServerProtocol", differentProtocol, 1);
 guard.notifyClient(data, {});
 assert.equal(chats.length, 2);
 data.setString("srbxServerVersion", "", 1);
@@ -173,7 +178,7 @@ assert.equal(data.getString("srbxVersionNotice"), "");
 const cases = [
 	[{ action: "apply", ...stamp }, null],
 	[{ ...stamp, srbxVersion: "0.3.2" }, "version_mismatch"],
-	[{ ...stamp, srbxProtocol: "2" }, "version_mismatch"],
+	[{ ...stamp, srbxProtocol: differentProtocol }, "version_mismatch"],
 	[{}, "version_unverified"],
 	[{ srbxVersion: packageVersion }, "version_unverified"],
 	[{ ...stamp, srbxProtocol: 1 }, "version_unverified"],

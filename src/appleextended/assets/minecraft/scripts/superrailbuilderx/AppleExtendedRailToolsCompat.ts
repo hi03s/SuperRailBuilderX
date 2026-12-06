@@ -1,3 +1,4 @@
+import { SRBXRailDelete } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import { validateCrossoverPlan } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXCrossoverValidation";
 import { SRBXCrossoverPlan } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXCrossoverPlan";
@@ -1766,5 +1767,191 @@ export class AppleExtendedRailToolsCompat {
 		token: string,
 	): string {
 		return this.undoSplitBuilderRail(world, player, token);
+	}
+
+	static validateRailDeleteCore(
+		world: World,
+		core: TileEntityLargeRailCore,
+	): string {
+		if (world.isRemote) return "invalid_request";
+		if (core.isLogicalRailOccupied()) return "rail_occupied";
+		const versionData = new NBTTagCompound();
+		core.writeToNBT(versionData);
+		if (
+			versionData.getInteger("fixRTMRailMapVersion") !==
+			RailMapBasic.fixRTMRailMapVersionCurrent
+		)
+			return "unsupported_rail_version";
+		if (AppleExtendedRailCompat.isSectionCore(core)) {
+			const group = core.getRailGroupCorePositions();
+			if (!group || !group.size()) return "invalid_rail";
+			for (let i = 0; i < group.size(); i++) {
+				const p = group.get(i),
+					pos = new BlockPos(p[0], p[1], p[2]);
+				if (!world.isBlockLoaded(pos)) return "path_unloaded";
+				const tile = world.getTileEntity(pos);
+				if (
+					!(tile instanceof TileEntityLargeRailCore) ||
+					!core.isSameLogicalRail(tile)
+				)
+					return "rail_changed";
+				if (tile.isLogicalRailOccupied()) return "rail_occupied";
+			}
+		}
+		const maps: RailMap[] = this.getRailMapsForTool(core);
+		if (!maps.length || maps.length > 32) return "invalid_rail";
+		for (const map of maps) {
+			if (
+				!map ||
+				!isFinite(map.getLength()) ||
+				map.getLength() <= 0 ||
+				map.getLength() > 4096
+			)
+				return "invalid_rail";
+			const blocks: java.util.List<JavaIntArray> = map.getRailBlockList(
+				core.getResourceState(),
+				true,
+			);
+			for (let i = 0; i < blocks.size(); i++) {
+				const p = blocks.get(i);
+				if (!world.isBlockLoaded(new BlockPos(p[0], p[1], p[2])))
+					return "path_unloaded";
+			}
+		}
+		return "ok";
+	}
+
+	static captureRailDelete(
+		world: World,
+		core: TileEntityLargeRailCore,
+		selected: number[],
+	): any {
+		const maps: RailMap[] = this.getRailMapsForTool(core);
+		const positions = AppleExtendedRailCompat.getLogicalPositions(core);
+		if (!positions || positions.length < 2) return null;
+		const cloneProperty = (
+			source: ResourceStateRail,
+		): ResourceStateRail => {
+			const p = ItemRail.getDefaultProperty();
+			p.readFromNBT(source.writeToNBT());
+			return p;
+		};
+		const subRails: ResourceStateRail[] = [];
+		for (let i = 0; i < core.subRails.size(); i++)
+			subRails.push(cloneProperty(core.subRails.get(i)));
+		const source: RailRecord = {
+			positions: this.copyPositions(positions),
+			property: cloneProperty(core.getResourceState()),
+			signal: core.getSignal(),
+			subRails,
+			created: [],
+		};
+		const normals: RailPosition[][] = [],
+			footprints: Array<Array<[number, number, number]>> = [];
+		if (core instanceof TileEntityLargeRailSwitchCore)
+			for (let i = 0; i < maps.length; i++) {
+				if (selected.indexOf(i) >= 0) continue;
+				const normal = (rp: RailPosition): RailPosition => {
+					const nbt: NBTTagCompound = rp.writeToNBT();
+					nbt.setByte("SwitchType", 0);
+					return RailPosition.readFromNBT(nbt);
+				};
+				normals.push([
+					normal(maps[i].getStartRP()),
+					normal(maps[i].getEndRP()),
+				]);
+				const blocks: java.util.List<JavaIntArray> = maps[
+					i
+				].getRailBlockList(source.property, true);
+				const footprint: Array<[number, number, number]> = [];
+				for (let j = 0; j < blocks.size(); j++) {
+					const p = blocks.get(j);
+					footprint.push([p[0], p[1], p[2]]);
+				}
+				footprints.push(footprint);
+			}
+		const owners = normals.map((group) =>
+			group.map((rp) => ({
+				block: [rp.blockX, rp.blockY, rp.blockZ] as [
+					number,
+					number,
+					number,
+				],
+				point: [rp.posX, rp.posY, rp.posZ] as [number, number, number],
+				yaw: rp.anchorYaw,
+			})),
+		);
+		if (
+			!SRBXRailDelete.reserveOwners(owners, footprints, (p) => {
+				const tile = world.getTileEntity(
+					new BlockPos(p[0], p[1], p[2]),
+				);
+				return (
+					tile instanceof TileEntityLargeRailCore &&
+					!core.isSameLogicalRail(tile)
+				);
+			})
+		)
+			return null;
+		for (let i = 0; i < normals.length; i++)
+			for (let j = 0; j < normals[i].length; j++) {
+				const rp = normals[i][j],
+					owner = owners[i][j];
+				rp.blockX = owner.block[0];
+				rp.blockY = owner.block[1];
+				rp.blockZ = owner.block[2];
+				rp.setPosition(owner.point[0], owner.point[1], owner.point[2]);
+			}
+		return { source, normals };
+	}
+
+	static createRailDeleteRecord(
+		world: World,
+		player: EntityPlayer,
+		record: { source: RailRecord; normals: RailPosition[][] },
+		survivors: boolean,
+	): CreatedRail[] | null {
+		const source = record.source as RailRecord,
+			groups: RailPosition[][] = survivors
+				? record.normals
+				: [source.positions],
+			created: CreatedRail[] = [];
+		try {
+			for (const group of groups) {
+				const property = ItemRail.getDefaultProperty();
+				property.readFromNBT(source.property.writeToNBT());
+				const ref = AppleExtendedRailCompat.createFromPositions(
+					world,
+					player,
+					this.copyPositions(group),
+					property,
+				);
+				if (!ref) throw new Error("rail recreate failed");
+				created.push(ref);
+				const core = AppleExtendedRailCompat.getCore(world, ref.core);
+				if (!core) throw new Error("recreated core missing");
+				core.setSignal(source.signal);
+				for (const subRail of source.subRails) {
+					const sub = ItemRail.getDefaultProperty();
+					sub.readFromNBT(subRail.writeToNBT());
+					core.addSubRail(sub);
+				}
+				core.markDirty();
+				core.sendPacket();
+			}
+			return created;
+		} catch (error) {
+			NGTLog.debug(
+				"[SuperRailBuilderX AE delete] recreate exception: " + error,
+			);
+			for (let i = created.length - 1; i >= 0; i--) {
+				const ref = created[i],
+					core = AppleExtendedRailCompat.getCore(world, ref.core);
+				if (!core || AppleExtendedRailCompat.coreKey(core) !== ref.key)
+					throw new Error("partial recreation changed");
+				AppleExtendedRailCompat.breakRail(world, core);
+			}
+			return null;
+		}
 	}
 }

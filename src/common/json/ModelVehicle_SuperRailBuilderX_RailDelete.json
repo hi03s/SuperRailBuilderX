@@ -1,0 +1,34 @@
+{
+	"name": "SuperRailBuilderX_RailDelete",
+	"model": {
+		"modelFile": "superrailbuilderx/builder1.mqo",
+		"textures": [
+			[
+				"mat1",
+				"textures/superrailbuilderx/rail_delete.png",
+				"AlphaBlend"
+			],
+			["mat2", "textures/superrailbuilderx/rail_delete.png", "AlphaBlend"]
+		],
+		"rendererPath": "scripts/superrailbuilderx/render_rail_delete.js"
+	},
+	"buttonTexture": "textures/superrailbuilderx/button_rail_delete.png",
+	"customIconTexture": "textures/superrailbuilderx/icon_rail_delete.png",
+	"serverScriptPath": "scripts/superrailbuilderx/server_rail_delete.js",
+	"playerPos": [[0, 0, 0]],
+	"vehicleType": "Car",
+	"size": [1, 1],
+	"vibration": [0.0, 0.0],
+	"friction": [0.0, 0.0],
+	"acceleration": [0.0, 0.0],
+	"maxSpeed": [0.0, 0.0],
+	"maxYaw": [0.0, 0.0],
+	"pitchCoefficient": [0.0, 0.0],
+	"yawCoefficient": [0.0, 0.0],
+	"useCustomColor": false,
+	"smoothing": true,
+	"doCulling": false,
+	"changeYawOnStopping": false,
+	"accuracy": "LOW",
+	"tags": "super rail builder x rail delete kaizpatch"
+}
