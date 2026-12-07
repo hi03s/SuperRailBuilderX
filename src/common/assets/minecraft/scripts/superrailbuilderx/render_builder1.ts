@@ -6,6 +6,12 @@ import { SRBXToolWheel } from "./SRBXToolWheel";
 import { SRBXAcceleratedRepeat } from "./SRBXAcceleratedRepeat";
 import { SRBXEndpointAvailability } from "./SRBXEndpointAvailability";
 import { SRBXToolGui } from "./SRBXToolGui";
+import { SRBXBuilderSettingsGui } from "./SRBXBuilderSettingsGui";
+import {
+	SRBX_CURVE_TYPES,
+	SRBX_RAIL_TYPES,
+	builderSettingsText,
+} from "./SRBXBuilderSettings";
 import { SRBXRailBoundary } from "./SRBXRailBoundary";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { MCWrapperClient, NGTUtilClient } from "jp.ngt.ngtlib.util";
@@ -90,6 +96,10 @@ type BuilderState = {
 	curveSide: number;
 	radiusStraightStopped: boolean;
 	designLength: number;
+	lastFiniteRadius: number;
+	curveType: number;
+	designSpeed: number;
+	railType: number;
 	heightOffsetSixteenths: number;
 	groundTargetY?: number;
 	lengthRepeat: SRBXAcceleratedRepeat;
@@ -145,6 +155,14 @@ function init(par1: ModelSetVehicle, par2: ModelObject): void {
 	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
 	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
 	keys.register("build", Keyboard.KEY_RETURN, false, "レールを生成");
+	keys.register(
+		"settings",
+		Keyboard.KEY_G,
+		false,
+		builderSettingsText(
+			"751f 6210 42 306e 8a2d 5b9a 753b 9762 3092 958b 304f",
+		),
+	);
 	keys.register(
 		"clear",
 		Keyboard.KEY_C,
@@ -272,6 +290,10 @@ function createDefaultState(): BuilderState {
 		curveSide: 1,
 		radiusStraightStopped: false,
 		designLength: crossoverBuilder ? 60 : 40,
+		lastFiniteRadius: 1000,
+		curveType: 0,
+		designSpeed: 100,
+		railType: 0,
 		heightOffsetSixteenths: 0,
 		lengthRepeat: new SRBXAcceleratedRepeat(),
 		radiusRepeat: new SRBXAcceleratedRepeat(),
@@ -310,6 +332,10 @@ function resetState(state: BuilderState): void {
 	state.curveSide = reset.curveSide;
 	state.radiusStraightStopped = reset.radiusStraightStopped;
 	state.designLength = reset.designLength;
+	state.lastFiniteRadius = reset.lastFiniteRadius;
+	state.curveType = reset.curveType;
+	state.designSpeed = reset.designSpeed;
+	state.railType = reset.railType;
 	state.heightOffsetSixteenths = reset.heightOffsetSixteenths;
 	state.groundTargetY = undefined;
 	state.lengthRepeat = reset.lengthRepeat;
@@ -1451,6 +1477,8 @@ function showHelp(sender: ICommandSender): void {
 	NGTLog.sendChatMessage(sender, keys.getDescription("slopeGroundAlign"));
 	NGTLog.sendChatMessage(sender, keys.getDescription("undo"));
 	NGTLog.sendChatMessage(sender, keys.getDescription("exit"));
+	if (builderB && !crossoverBuilder)
+		NGTLog.sendChatMessage(sender, keys.getDescription("settings"));
 	SRBXToolGui.helpFooter(sender);
 }
 
@@ -1511,7 +1539,7 @@ function renderToolGui(
 				iconX: 4,
 				iconY: 2,
 				label: builderB
-					? `${state.designLength.toFixed(1)} m`
+					? `${state.designLength.toFixed(2)} m`
 					: labels[2],
 			},
 			{
@@ -1531,9 +1559,42 @@ function renderToolGui(
 			{
 				iconX: 6,
 				iconY: 1,
-				label: `${(state.heightOffsetSixteenths || 0) >= 0 ? "+" : ""}${state.heightOffsetSixteenths || 0}/16 m`,
+				label:
+					builderB && !crossoverBuilder
+						? `${state.heightOffsetSixteenths / 16} m`
+						: `${(state.heightOffsetSixteenths || 0) >= 0 ? "+" : ""}${state.heightOffsetSixteenths || 0}/16 m`,
 			},
-		],
+		].concat(
+			builderB && !crossoverBuilder
+				? [
+						{
+							iconX: 4,
+							iconY: 2,
+							label:
+								builderSettingsText("66f2 7dda 3a 20") +
+								SRBX_CURVE_TYPES[state.curveType] +
+								(state.curveType
+									? builderSettingsText("ff08 4eee ff09")
+									: ""),
+						},
+						{
+							iconX: 5,
+							iconY: 0,
+							label:
+								builderSettingsText("8a2d 8a08 901f 5ea6 3a") +
+								state.designSpeed +
+								"km/h",
+						},
+						{
+							iconX: 4,
+							iconY: 2,
+							label:
+								builderSettingsText("7a2e 985e 3a") +
+								SRBX_RAIL_TYPES[state.railType],
+						},
+					]
+				: [],
+		),
 	);
 }
 
@@ -1731,7 +1792,7 @@ function getDesignPair(
 function changeDesignLength(state: BuilderState, delta: number): void {
 	state.designLength = Math.max(
 		crossoverBuilder ? 30 : 1,
-		Math.min(512, Math.round((state.designLength + delta) * 10) / 10),
+		Math.min(512, Math.round((state.designLength + delta) * 100) / 100),
 	);
 	state.groundTargetY = undefined;
 }
@@ -1764,6 +1825,8 @@ function changeCurveRadius(
 	if (!state.curveRadiusLocked) return;
 	if (builderB) {
 		state.groundTargetY = undefined;
+		if (!crossoverBuilder && state.curveRadius < MAX_CURVE_RADIUS)
+			state.lastFiniteRadius = state.curveRadius;
 		const bend = (MAX_CURVE_RADIUS - state.curveRadius) * state.curveSide;
 		const next = Math.max(
 			-MAX_CURVE_RADIUS + 1,
@@ -1814,6 +1877,11 @@ function changeHeightOrSlope(
 				state.verticalCurveRadius +
 					direction * VERTICAL_CURVE_RADIUS_STEP,
 			);
+			if (builderB && !crossoverBuilder)
+				state.verticalCurveRadius = Math.min(
+					9000,
+					state.verticalCurveRadius,
+				);
 			NGTLog.sendChatMessage(
 				sender,
 				`[SuperRailBuilderX] 縦曲線半径: ${state.verticalCurveRadius}m`,
@@ -1821,6 +1889,11 @@ function changeHeightOrSlope(
 		} else if (!hasSelectedRail(state) || hasSlopeAdjustment(state)) {
 			if (state.slopePermil === null) state.slopePermil = 0;
 			state.slopePermil += direction;
+			if (builderB && !crossoverBuilder)
+				state.slopePermil = Math.max(
+					-100,
+					Math.min(100, state.slopePermil),
+				);
 			for (let i = 0; i < state.selected.length; i++)
 				if (state.selected[i].kind === "free")
 					state.selected[i].verticalProfile = undefined;
@@ -1965,6 +2038,58 @@ function handleInput(
 	const sender = host as unknown as ICommandSender;
 	const dataMap = entity.getResourceState().getDataMap();
 	const state = getState(entity);
+	if (
+		builderB &&
+		!crossoverBuilder &&
+		!state.awaitingResult &&
+		keys.pressed("settings")
+	) {
+		if (state.curveRadius < MAX_CURVE_RADIUS)
+			state.lastFiniteRadius = state.curveRadius;
+		SRBXBuilderSettingsGui.open(
+			entity,
+			{
+				direction:
+					state.curveRadius >= MAX_CURVE_RADIUS
+						? 2
+						: state.curveSide > 0
+							? 1
+							: 0,
+				radius: state.lastFiniteRadius,
+				length: state.designLength,
+				verticalRadius: state.verticalCurveRadius,
+				slope: state.slopePermil || 0,
+				height: state.heightOffsetSixteenths / 16,
+				curveType: state.curveType,
+				speed: state.designSpeed,
+				railType: state.railType,
+			},
+			(value) => {
+				state.lastFiniteRadius = value.radius;
+				state.curveRadius =
+					value.direction === 2 ? MAX_CURVE_RADIUS : value.radius;
+				if (value.direction !== 2)
+					state.curveSide = value.direction === 0 ? -1 : 1;
+				state.curveRadiusLocked = true;
+				state.radiusStraightStopped = false;
+				state.designLength = value.length;
+				state.verticalCurveRadius = value.verticalRadius;
+				state.slopePermil = value.slope;
+				state.heightOffsetSixteenths = value.height * 16;
+				state.curveType = value.curveType;
+				state.designSpeed = value.speed;
+				state.railType = value.railType;
+				state.groundTargetY = undefined;
+				state.keyRepeatAt = {};
+				state.lengthRepeat.reset();
+				state.radiusRepeat.reset();
+				for (let i = 0; i < state.selected.length; i++)
+					if (state.selected[i].kind === "free")
+						state.selected[i].verticalProfile = undefined;
+			},
+		);
+		return;
+	}
 	if (keys.pressed("help")) showHelp(sender);
 	if (keys.down("exit")) dataMap.setBoolean("isEndEdit", true, 1);
 	if (keys.pressed("reset") && !state.awaitingResult) {
@@ -2084,6 +2209,11 @@ function handleInput(
 			state.heightOffsetSixteenths += 16;
 		if (repeatedKey(state, "startHeightDownFast"))
 			state.heightOffsetSixteenths -= 16;
+		if (builderB && !crossoverBuilder)
+			state.heightOffsetSixteenths = Math.max(
+				-1600,
+				Math.min(1600, state.heightOffsetSixteenths),
+			);
 	}
 	if (
 		!crossoverBuilder &&
@@ -2238,6 +2368,7 @@ function render(
 		: null;
 	if (!host || host !== player) return;
 	SRBXApiCompat.doFollowing(entity, host);
+	if (SRBXBuilderSettingsGui.blocked()) return;
 	if (SRBXToolWheel.update(entity, renderer.currentMatId === 0 && pass === 0))
 		return;
 	const state = getState(entity);

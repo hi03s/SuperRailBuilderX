@@ -3,6 +3,7 @@
 最終更新: 2026-12-06（ローカルCodex、main）
 
 ## 現在の状態
+- 生成BにGキーの3列設定GUIを追加。数値直接入力、方向/仮の曲線種類/レール種類の切替、半径保持、適用/キャンセルに対応。速度100km/h・1067mmが初期値。曲線種類/速度/軌間は仮設定で生成計算は正円のまま。[説明書](user-guide/builder2.md)。
 - 12/06の撤去ツールクラッシュ（Kaiz compat内の未定義SRBXApiCompat参照）をAPI注入で修正。候補取得ガード/NGTLog診断と実配布JSのスコープ回帰を追加。撤去距離判定の座標変換も修正。実機再確認待ち。[資料](research/rail-delete-client-crash.md)。
 - レール撤去は新旧形式の通常/自動分割/分岐に対応。旧mapVersion拒否を撤回し、分岐残存側/失敗時復元へ元版を継承。既存ハイライトの選択/ホバー表示とGUI選択数1行へ変更。全件事前検証/途中失敗復元、Undoなし。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
 - レール削除ツールはCキーで選択を全クリア。選択済みを赤、選択済みホバーを暗い赤、未選択ホバーを黄色で表示する。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
@@ -23,7 +24,6 @@
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: 生成BへGキー/3列設定GUIと曲線種類・速度・軌間HUDを実装。Aへ影響させず、仮の曲線種類は計算へ適用しない。数値検証/両target回帰/4build/開発ZIPを更新する。
 
 
 
@@ -35,6 +35,8 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+
+- 生成Bの設定GUIをKaiz/AEで実機確認する。G開閉、3列配置と文字入力、R→直線→Lの半径保持、範囲外拒否、キャンセル、適用後のプレビュー、HUD追加3行、Enter持越しによる誤生成がないこと。異常時は`[SuperRailBuilderX settings]`を含むlatest.logと画面状態を報告する。
 
 - 生成A/Bの数値入力メニューはホイールのGuiScreenを土台に共通部品化できる見込み。設定キー、軌間の意味、Aの拘束条件、緩和長の設計基準は実装前に確定する。[調査](research/rail-parameter-menu.md)。
 
@@ -62,6 +64,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: 生成BのGキー設定GUIとHUDを追加。全4build/18テスト群/166ファイルZIP・296 include照合成功、実機未確認。曲線種類は仮選択で正円生成を維持。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: CustomForm/共通入力画面を調査。GuiScreenにGuiTextField/GuiButtonを配置する方式を推奨し、生成A/Bへの設定入力案・compat差・線形制約を整理。実装/実機なし。[調査](research/rail-parameter-menu.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Actionsの型生成前にJava 8/25を導入し、Gradleツールチェーン探索を明示。通常/リリース両workflowの構文・整形・差分確認成功。CI実行結果はpush後に確認、SRBX本体/配布ZIP変更なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 不完全な近隣グループがあっても保護表示の同期を継続するよう修正。AE/Kaiz双方の波及回帰、4build/関連4テスト群/ZIP照合成功。AE既存表示の解決報告を反映。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

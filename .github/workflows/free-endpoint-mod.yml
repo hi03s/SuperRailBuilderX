@@ -76,6 +76,7 @@ jobs:
               run: pnpm exec rtmx build
             - name: Regression tests
               run: |
+                  pnpm test:builder-settings
                   pnpm test:rail-patch
                   pnpm test:runtime-dispatch
                   pnpm test:version-guard

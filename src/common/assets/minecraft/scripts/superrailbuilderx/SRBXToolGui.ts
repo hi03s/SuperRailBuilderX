@@ -552,6 +552,19 @@ export class SRBXToolGui {
 			hex.split(" ").map((unit) => parseInt(unit, 16)),
 		);
 	}
+	static renderPanel(draw: (width: number, height: number) => void): boolean {
+		renderSharedGui("builder-settings", GUI_BASE_TEXTURE, [], draw);
+		return !guiRenderingDisabled;
+	}
+	static panelRect(
+		left: number,
+		top: number,
+		right: number,
+		bottom: number,
+		color: number,
+	): void {
+		drawGuiRect(left, top, right, bottom, color);
+	}
 	static renderWheel(
 		selected: number,
 		choose: (width: number, height: number) => number,

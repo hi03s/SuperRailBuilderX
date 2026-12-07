@@ -316,6 +316,7 @@ Object.assign(context, {
 	},
 });
 vm.runInContext(read("SRBXAcceleratedRepeat"), context);
+vm.runInContext(read("SRBXBuilderSettings"), context);
 for (const name of [
 	"createDefaultState",
 	"getDesign",
@@ -356,6 +357,12 @@ for (const [key, side, xSign] of [
 	handle();
 	assert.equal(input.curveSide, side);
 	context.renderToolGui(input, null);
+	assert.equal(guiRows.length, 9);
+	assert.equal(guiRows[6].iconX, 4);
+	assert.equal(guiRows[6].iconY, 2);
+	assert.equal(guiRows[6].label, "曲線: 正円");
+	assert.equal(guiRows[7].label, "設計速度:100km/h");
+	assert.equal(guiRows[8].label, "種類:1067mm");
 	assert.equal(guiRows[1].label, `${key === "LEFT" ? "L" : "R"} 9999 m`);
 	const bent = geometry.plan(
 		{ ...start, position: [0, 0, 0] },

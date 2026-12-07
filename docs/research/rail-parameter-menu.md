@@ -2,6 +2,8 @@
 
 調査日: 2026-12-07、担当: ローカルCodex。対象: KaizPatchX v1.10.4 / 現行SRBXのAEターゲット。
 
+2026-12-07追記: 共通GuiScreenを土台に生成BのGキー設定画面を実装した。[現行の操作仕様](../user-guide/builder2.md)を参照。以下の「未実装」は初回調査時点の記述であり、Aへの展開・疑似緩和曲線計算は引き続き未実装。数値入力GUIの実機確認は別途必要。
+
 ## 結論
 
 Kaiz/AE共通の数値入力メニューは、追加Modなしで実装できる見込みが高い。既存のSRBXToolWheelと同じNashornのJava.extend(GuiScreen)を土台とし、GuiTextField/ボタン等をtarget別compatで生成する方式を推奨する。項目定義・検証・編集途中の値・反映処理はSRBX共通コードへ置く。
