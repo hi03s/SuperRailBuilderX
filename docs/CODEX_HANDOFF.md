@@ -18,12 +18,11 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`をCtrl+O緩和種類自動選択版へ更新（171ファイル/425844 bytes、全件dist一致、303 include参照、最新readme/protocol 3、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を速度警告カント不足0mm版へ更新（171ファイル/425841 bytes、全件dist一致、303 include参照、最新readme/protocol 3、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
 - 2026-12-07時点で全4build、19テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
-- 2026-12-08 ローカルCodex: 設計速度の超過表示を最大カント・カント不足0mmの速度上限へ変更し、関連検証・文書・開発ZIPを更新する。
 
 
 
@@ -45,7 +44,7 @@
 - 生成Bの基本動作はKaiz/AEで確認済み。外観・音と、全幅/列間余白の縮小、キャンセル/適用だけさらに2/3幅で列中央に配置されることを再確認する。異常時は`[SuperRailBuilderX settings]`を含むlatest.logと画面状態を報告する。
 
 - 生成Bの緩和入口/出口を左右両方向・自由始点/既設端点で確認する。1067mm/R500/100km/hは105m未満で長さ赤・生成拒否、十分長く速度限界超過なら速度赤でも生成可能。Ctrl+Oは手持ちなし/名前不一致でもゲージだけ保持し無通知で速度と曲線の最短長を調整する（直線の長さは保持）。生成カント0、既設カント維持も確認する。両側をprotocol 3の最新ZIPへ揃え、異常時は操作順・設定と両側latest.logをlogs/へ提出する。
-- 緩和長はJR在来線の参考係数を用いた全種類共通のSRBX簡易基準、最大カント不足90mmを採用。生成Aへの展開とAの拘束条件は未着手。[計算基準](research/transition-curve-design.md)・[メニュー調査](research/rail-parameter-menu.md)。
+- 緩和長はJR在来線の参考係数を用いた全種類共通のSRBX簡易基準。設計速度の赤表示は最大カント・カント不足0mmの速度を上限へ変更済み（+90mm基準は撤回）。速度超過だけでは生成を拒否しない。Kaiz/AEで1067mm/R500mの79km/hが通常色、80km/hが赤になることを確認する。生成Aへの展開とAの拘束条件は未着手。[計算基準](research/transition-curve-design.md)・[メニュー調査](research/rail-parameter-menu.md)。
 
 - 2026-12-07、AEの保護切替・強調表示解決とKaizの切替成功を受領。Kaiz表示欠落は近隣の不完全グループが同期全体を中断する問題として修正。AEにも同じ波及性があるため共通処理で対応済み。最新ZIPでKaiz強調表示を再確認する。
 
@@ -71,6 +70,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-08 ローカルCodex: 設計速度の超過表示を最大カント・カント不足0mmへ変更。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: Ctrl+Oで正円選択時に起点から緩和種類を自動選択。接続端付近の半径で入口/出口を判定し、既選択は維持。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 詳細GUIへ緩和長調整行を追加。GUIの現在入力で最短長を線路長欄へ反映し、直線維持/512m超過ガードを追加。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: Ctrl+Oを無通知の速度・最短長調整へ変更。手持ちなし/名前不一致はゲージ保持、直線は長さ保持。4build/関連5テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

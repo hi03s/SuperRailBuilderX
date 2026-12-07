@@ -24,7 +24,7 @@ export class SRBXTransitionRules {
 	static speedLimit(
 		radius: number,
 		type: number,
-		deficiency: number = 90,
+		deficiency: number = 0,
 	): number {
 		if (
 			!this.valid(1, type) ||

@@ -102,7 +102,7 @@ for (let type = 0; type < 5; type++) {
 	const [gauge, cant] = profiles[type];
 	assert.equal(
 		rules.speedLimit(500, type),
-		Math.sqrt((127 * 500 * (cant + 90)) / gauge),
+		Math.sqrt((127 * 500 * cant) / gauge),
 	);
 	assert.equal(
 		rules.simpleSpeed(500, type),
@@ -358,6 +358,20 @@ state.designLength = 150;
 context.renderToolGui(state, null);
 assert.equal(context.rows[2].color, undefined);
 assert.equal(context.rows[7].color, 0xff4444);
+state.designSpeed = Math.floor(rules.speedLimit(500, 0));
+context.renderToolGui(state, null);
+assert.equal(
+	context.rows[7].color,
+	undefined,
+	"within maximum cant stays normal",
+);
+state.designSpeed++;
+context.renderToolGui(state, null);
+assert.equal(
+	context.rows[7].color,
+	0xff4444,
+	"cant deficiency is not allowed by the warning limit",
+);
 assert.equal(requests, 0);
 for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 	const directory = `dist/assets/minecraft/__targets__/${target}/scripts/superrailbuilderx`;
