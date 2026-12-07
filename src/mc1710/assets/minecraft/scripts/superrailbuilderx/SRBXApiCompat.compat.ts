@@ -11,6 +11,16 @@ import { ItemRail } from "jp.ngt.rtm.item";
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getUncantedRailHeight(
+		map: import("jp.ngt.rtm.rail.util").RailMap,
+		split: number,
+		index: number,
+	): number {
+		return map.getRailHeight(split, index);
+	}
+	static makeSlidePreviewMap(start: unknown, end: unknown): null {
+		return null;
+	}
 	static deferToolHud(draw: () => void): boolean {
 		return false;
 	}

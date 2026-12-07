@@ -20,6 +20,7 @@ import { WeakHashMap } from "java.util";
 import { Keyboard, Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
+import { SRBXEndpointSlide, SlideRequest } from "./SRBXEndpointSlide";
 import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import { NGTOBuilderUtilClient } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtilClient";
@@ -91,6 +92,9 @@ type EditorState = {
 	selectedRails: SelectedRail[];
 	destination: [number, number, number] | null;
 	destinationEndpoint?: RailPositionMoveTarget;
+	destinationSlide?: SlideRequest;
+	slideMaps?: RailMap[];
+	slideRejected?: boolean;
 	parallelPlans: ParallelPlan[];
 	awaitingResult: boolean;
 	pendingAction: "move" | "undo" | null;
@@ -280,9 +284,15 @@ function getDestination(
 	const selected = getState(entity).selected;
 	const state = getState(entity);
 	state.destinationEndpoint = undefined;
+	state.destinationSlide = undefined;
+	state.slideMaps = [];
+	state.slideRejected = false;
 	if (selected && selected.candidates.length === 2 && keys.downOptionKey()) {
 		let nearest: SRBXVec3 = null,
 			best = Infinity;
+		let guide = 0,
+			ratio = 0,
+			guideLength = 1;
 		for (let i = 0; i < selected.candidates.length; i++) {
 			const c = selected.candidates[i];
 			const core = SRBXApiCompat.getRailCoreAt(
@@ -330,9 +340,39 @@ function getDestination(
 			if (distance < best) {
 				best = distance;
 				nearest = p;
+				guide = i;
+				ratio = (low + high) / 2;
+				guideLength = map.getLength();
 			}
 		}
-		if (nearest) return nearest;
+		if (nearest) {
+			ratio = Math.round(ratio * guideLength * 100) / (guideLength * 100);
+			const targets = selected.candidates.map((c) => ({
+				core: [c.coreX, c.coreY, c.coreZ] as RailCorePos,
+				railKey: c.railKey,
+				index: c.index,
+				original: c.position,
+			}));
+			const slide = SRBXEndpointSlide.plan(
+				SRBXApiCompat.getWorld(entity),
+				targets,
+				guide,
+				ratio,
+			);
+			if (slide) {
+				state.destinationSlide = {
+					mode: "slide",
+					targets,
+					guide,
+					ratio,
+					originals: slide.originals,
+				};
+				state.slideMaps = slide.maps;
+				return slide.position;
+			}
+		}
+		state.slideRejected = true;
+		return null;
 	}
 	if (selected && selected.candidates.length === 1) {
 		const candidates = findCandidates(entity, partialTicks);
@@ -1386,6 +1426,11 @@ function handleInput(
 				state.snapEnabled,
 			);
 			if (state.destination) state.stage = 2;
+			else if (state.slideRejected)
+				NGTLog.sendChatMessage(
+					sender,
+					"§e[SuperRailBuilderX] 元の線形に近い形で接続点を移動できません。移動先を近づけてください",
+				);
 		} else if (state.selectedRails.length > 0) {
 			const ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL),
 				rail = ctrl ? null : findHoverRail(entity, partialTicks);
@@ -1415,7 +1460,9 @@ function handleInput(
 	}
 	if (keys.pressed("apply") && state.stage === 2) {
 		let request: RailPositionMoveRequest | null = null;
-		if (state.selected && state.destination)
+		if (state.selected && state.destinationSlide)
+			request = state.destinationSlide;
+		else if (state.selected && state.destination)
 			request = {
 				mode: "endpoint",
 				targets: state.selected.candidates.map((candidate) => ({
@@ -1700,6 +1747,9 @@ function render(
 			: state.destination;
 	if (endpointPreview)
 		renderMarker(entity, partialTicks, endpointPreview, point);
+	if (state.selected && state.slideMaps)
+		for (const map of state.slideMaps)
+			renderRailHighlight(entity, partialTicks, map, "00ffff", 0.65);
 	const parallelPreview =
 		!state.awaitingResult && state.selectedRails.length > 0
 			? state.stage === 1

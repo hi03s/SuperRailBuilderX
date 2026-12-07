@@ -23,7 +23,30 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 
 /** AppleExtended v2.5.3 exposes logical-rail APIs and automatic section rails. */
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
+import { RailMap, RailMapBasic } from "jp.ngt.rtm.rail.util";
 export class SRBXApiCompat {
+	static getUncantedRailHeight(
+		map: RailMap,
+		split: number,
+		index: number,
+	): number {
+		return (
+			map.getRailHeight(split, index) -
+			Math.abs(
+				Math.sin((map.getRailRoll(split, index) * Math.PI) / 180) * 1.5,
+			)
+		);
+	}
+	static makeSlidePreviewMap(
+		start: AppleExtendedBuilderPoint,
+		end: AppleExtendedBuilderPoint,
+	): RailMap | null {
+		return new RailMapBasic(
+			AppleExtendedRailCompat.resolveBuilderPoint(null, start, true),
+			AppleExtendedRailCompat.resolveBuilderPoint(null, end, true),
+			RailMapBasic.fixRTMRailMapVersionCurrent,
+		);
+	}
 	static deferToolHud(draw: () => void): boolean {
 		return false;
 	}

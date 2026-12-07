@@ -83,6 +83,19 @@ state.selected.candidates[0].coreX = 1;
 state.selected.candidates[1].coreX = 2;
 vm.runInContext(fn("render_rail_mover", "railPoint"), context);
 ctrl = true;
+context.SRBXEndpointSlide = {
+	plan: (_world, targets, guide, ratio) => ({
+		position: [ratio * 20, 4.0625, 0.8],
+		originals: [],
+		plans: [],
+		maps: [],
+	}),
+};
+for (const alias of fs
+	.readFileSync(root + "render_rail_mover.js", "utf8")
+	.match(/RTMX_COMPAT_\w+/g) || []) {
+	context[alias] = { SRBXApiCompat: compat };
+}
 const projected = destination();
 assert(
 	Math.abs(projected[0] - 10.1) < 0.0001,

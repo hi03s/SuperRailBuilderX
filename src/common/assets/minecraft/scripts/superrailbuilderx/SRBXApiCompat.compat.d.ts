@@ -77,6 +77,24 @@ export type SRBXBranchRequest = {
 
 import { SRBXGuiGLState } from "./SRBXGuiGLState";
 export class SRBXApiCompat {
+	static getUncantedRailHeight(
+		map: RailMap,
+		split: number,
+		index: number,
+	): number;
+	static makeSlidePreviewMap(
+		start: SRBXBuilderPoint,
+		end: SRBXBuilderPoint,
+	): RailMap | null;
+	static getUncantedRailHeight(
+		map: RailMap,
+		split: number,
+		index: number,
+	): number;
+	static makeSlidePreviewMap(
+		start: SRBXBuilderPoint,
+		end: SRBXBuilderPoint,
+	): RailMap | null;
 	static deferToolHud(draw: () => void): boolean;
 	static getToolModel(entity: unknown): string;
 	static switchToolModel(entity: unknown, model: string): boolean;

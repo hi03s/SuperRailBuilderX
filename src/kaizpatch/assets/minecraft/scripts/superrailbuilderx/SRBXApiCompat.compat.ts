@@ -25,6 +25,7 @@ import {
 import { ItemRail } from "jp.ngt.rtm.item";
 import {
 	RailMaker,
+	RailMap,
 	RailMapBasic,
 	RailPosition,
 	RailProperty,
@@ -177,6 +178,28 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 import { SRBXHudOverlay } from "./SRBXHudOverlay";
 export class SRBXApiCompat {
+	static getUncantedRailHeight(
+		map: RailMap,
+		split: number,
+		index: number,
+	): number {
+		return (
+			map.getRailHeight(split, index) -
+			Math.abs(
+				Math.sin((map.getRailRoll(split, index) * Math.PI) / 180) * 1.5,
+			)
+		);
+	}
+	static makeSlidePreviewMap(
+		start: BuilderPoint,
+		end: BuilderPoint,
+	): RailMap | null {
+		return new RailMapBasic(
+			this.createBuilderFreePoint(start, true),
+			this.createBuilderFreePoint(end, true),
+			RailMapBasic.fixRTMRailMapVersionCurrent,
+		);
+	}
 	static deferToolHud(draw: () => void): boolean {
 		return SRBXHudOverlay.defer(draw);
 	}

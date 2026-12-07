@@ -1,5 +1,6 @@
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
+import { SRBXEndpointSlide, SlideRequest } from "./SRBXEndpointSlide";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
 import { ScriptExecuter } from "jp.ngt.rtm.modelpack";
 import {
@@ -48,6 +49,7 @@ export type RailPositionParallelMoveRequest = {
 
 export type RailPositionMoveRequest =
 	| { action: "undo" }
+	| SlideRequest
 	| {
 			action?: "move";
 			mode?: "endpoint";
@@ -90,6 +92,7 @@ function validateEndpointSnap(
 	world: net.minecraft.world.World,
 	request: Extract<RailPositionMoveRequest, { targets: unknown }>,
 ): string {
+	if (request.mode === "slide") return "ok";
 	if (!request.destinationEndpoint) return "ok";
 	const endpoint = request.destinationEndpoint;
 	if (
@@ -474,12 +477,130 @@ function applyRequest(
 	entity: EntityVehicle,
 	player: EntityPlayer,
 	request: RailPositionMoveRequest,
+	preserveEndpointGeometry = false,
 ): string {
 	const world = SRBXApiCompat.getWorld(entity);
 	const dataMap = entity.getResourceState().getDataMap();
 	NGTOBuilderUtil.resetJsonData(dataMap, "railPositionUpdatedCores");
 	NGTOBuilderUtil.resetJsonData(dataMap, "railPositionRemovedRails");
 	if (request.action === "undo") return applyUndo(entity, player, dataMap);
+	if (request.mode === "slide") {
+		if (!request.originals || request.originals.length !== 2)
+			return "invalid_slide";
+		const slide = SRBXEndpointSlide.plan(
+			world,
+			request.targets,
+			request.guide,
+			request.ratio,
+			request.originals,
+		);
+		if (!slide) return "slide_changed_or_invalid";
+		for (const target of request.targets) {
+			const core = resolveCurrentCore(world, target.core, target.railKey);
+			if (!core) return "rail_not_found";
+			const p = target.original;
+			const valid = SRBXApiCompat.validateRailPositionMove(
+				core,
+				target.index,
+				p[0],
+				p[1],
+				p[2],
+				p[0],
+				p[1],
+				p[2],
+				true,
+			);
+			if (valid !== "ok") return valid;
+		}
+		const previous = undoRecords.get(entity),
+			operations: UndoOperation[] = [],
+			updated: RailCorePos[] = [],
+			removed: RemovedRail[] = [];
+		let fallback = false;
+		undoRecords.remove(entity);
+		for (const plan of slide.plans) {
+			let status = "internal_error";
+			let threw = false;
+			try {
+				status = applyRequest(
+					entity,
+					player,
+					{
+						mode: "parallel",
+						core: plan.target.core,
+						railKey: plan.target.railKey,
+						originalStart: plan.originalStartPoint.position,
+						originalEnd: plan.originalEndPoint.position,
+						originalStartPoint: plan.originalStartPoint,
+						originalEndPoint: plan.originalEndPoint,
+						start: plan.start,
+						end: plan.end,
+						connectedMoves: [],
+					},
+					true,
+				);
+			} catch (e) {
+				threw = true;
+				NGTLog.debug("[SuperRailBuilderX slide] apply exception: " + e);
+			}
+			const localUndo = undoRecords.get(entity);
+			if (localUndo) operations.push(...localUndo.operations);
+			updated.push(
+				...(NGTOBuilderUtil.getJsonData<RailCorePos[]>(
+					dataMap,
+					"railPositionUpdatedCores",
+				) || []),
+			);
+			removed.push(
+				...(NGTOBuilderUtil.getJsonData<RemovedRail[]>(
+					dataMap,
+					"railPositionRemovedRails",
+				) || []),
+			);
+			undoRecords.remove(entity);
+			if (
+				!isMoveSuccess(status) ||
+				!localUndo ||
+				localUndo.operations.length !== 1
+			) {
+				const untracked = threw || isMoveSuccess(status);
+				let restored = operations.length === 0 && !untracked;
+				if (operations.length > 0) {
+					undoRecords.put(entity, { operations });
+					try {
+						restored =
+							applyUndo(
+								entity,
+								player,
+								dataMap,
+								updated,
+								removed,
+							) === "undo_ok" && !untracked;
+					} catch (e) {
+						NGTLog.debug(
+							"[SuperRailBuilderX slide] rollback exception: " +
+								e,
+						);
+					}
+				} else sendClientChanges(dataMap, updated, removed);
+				if (restored && previous && operations.length === 0)
+					undoRecords.put(entity, previous);
+				NGTLog.debug(
+					"[SuperRailBuilderX slide] aborted: result=" +
+						status +
+						", restored=" +
+						restored,
+				);
+				return restored
+					? "slide_failed:" + status
+					: "slide_rollback_failed:" + status;
+			}
+			fallback = fallback || status === "ok_normal_crossing";
+		}
+		undoRecords.put(entity, { operations });
+		sendClientChanges(dataMap, updated, removed);
+		return fallback ? "ok_normal_crossing" : "ok";
+	}
 	if (request.mode === "parallel_multi") {
 		if (!request.plans || request.plans.length === 0) return "no_targets";
 		if (request.plans.length > 16) return "too_many_targets";
@@ -620,6 +741,7 @@ function applyRequest(
 			request.start,
 			request.end,
 			player,
+			preserveEndpointGeometry,
 		);
 		const movedCores = SRBXApiCompat.consumeLastRailPositionMoveCores();
 		if (!isMoveSuccess(result)) {
