@@ -3,7 +3,7 @@
 最終更新: 2026-12-07（ローカルCodex、main）
 
 ## 現在の状態
-- 生成BのGキー設定GUIはKaiz/AEの基本動作確認済み。標準メニューボタン/クリック音、gui_baseの9分割背景、グレー名称、幅2/3の中央配置へ更新。曲線種類/速度/軌間は仮設定で正円計算を維持。[説明書](user-guide/builder2.md)。
+- 生成BのGキー設定GUIはKaiz/AEの基本動作確認済み。Oで正円/近似緩和入口/出口、Ctrl+Oで手持ちモデル名による軌間・速度簡易設定を追加。最短長不足を拒否し、速度限界超過を警告。新規レールのカントは0。緩和曲線と外観/音の実機再確認待ち。[説明書](user-guide/builder2.md)・[計算基準](research/transition-curve-design.md)。
 - 12/06の撤去ツールクラッシュ（Kaiz compat内の未定義SRBXApiCompat参照）をAPI注入で修正。候補取得ガード/NGTLog診断と実配布JSのスコープ回帰を追加。撤去距離判定の座標変換も修正。実機再確認待ち。[資料](research/rail-delete-client-crash.md)。
 - レール撤去は新旧形式の通常/自動分割/分岐に対応。旧mapVersion拒否を撤回し、分岐残存側/失敗時復元へ元版を継承。既存ハイライトの選択/ホバー表示とGUI選択数1行へ変更。全件事前検証/途中失敗復元、Undoなし。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
 - レール削除ツールはCキーで選択を全クリア。選択済みを赤、選択済みホバーを暗い赤、未選択ホバーを黄色で表示する。実機再確認待ち。[説明書](user-guide/rail-delete.md)。
@@ -14,17 +14,16 @@
 - SRBX **1.0.0**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、rtm-ts 0.12.0未改変の4ターゲット構成。AE v2.5.3以前とは互換性なし。
 - **2026-10-24、開発者から全問題の解決・実機確認完了の報告を受領済み。** AE/Kaizのシングル・マルチ、生成・分割・移動・接続カント/Undo・表示/再入場・ツール切り替え・版照合を含み、過去の再確認事項は完了扱い。
 - AE専用サーバーのITooltipFlag、Kaiz切り替えのIModelNGT、渡り線失敗後のnull参照をSRBX側で回避・修正。上流報告用の原因は[専用サーバー調査](research/dedicated-server-side-api.md)と[渡り線調査](research/crossover-client-result-crash.md)へ集約。Mod/JAR・参照ツールキット・SRBXPatchは未改変。
-- 全10ツールで両側の版/プロトコル/接続応答を照合（protocol 2）し、不一致・確認不能なら編集/Undo/切り替えを停止。起動直後の応答待ちは無通知、Q終了は維持。[設計](development/client-server-version-guard.md)。
+- 全10ツールで両側の版/プロトコル/接続応答を照合（protocol 3）し、不一致・確認不能なら編集/Undo/切り替えを停止。起動直後の応答待ちは無通知、Q終了は維持。[設計](development/client-server-version-guard.md)。
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を撤去対象/ハイライト修正版へ更新（153ファイル/387494 bytes、全件dist一致、273 include参照、最新readme/protocol 2、XCF/JAR/class非同梱）。過去配布ZIPとパッチJARは未変更。
-- 2026-10-24時点で全4build、関連14テストスクリプト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を近似緩和曲線版へ更新（171ファイル/424904 bytes、全件dist一致、301 include参照、最新readme/protocol 3、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
+- 2026-12-07時点で全4build、19テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: 生成Bの近似緩和曲線、O切替/Ctrl+O簡易設定、緩和長・速度HUD警告と生成検証を実装。計算基準の不足は確認し、カント付与は行わない。
 
 
 
@@ -42,7 +41,8 @@
 
 - 生成Bの基本動作はKaiz/AEで確認済み。外観・音と、全幅/列間余白の縮小、キャンセル/適用だけさらに2/3幅で列中央に配置されることを再確認する。異常時は`[SuperRailBuilderX settings]`を含むlatest.logと画面状態を報告する。
 
-- 生成Bの数値メニューは実装済み。生成Aへの展開、Aの拘束条件、緩和長の設計基準は未着手。[調査](research/rail-parameter-menu.md)。
+- 生成Bの緩和入口/出口を左右両方向・自由始点/既設端点で確認する。1067mm/R500/100km/hは105m未満で長さ赤・生成拒否、十分長く速度限界超過なら速度赤でも生成可能。Ctrl+Oの軌間/速度、生成カント0、既設カント維持も確認する。両側をprotocol 3の最新ZIPへ揃え、異常時は操作順・設定と両側latest.logをlogs/へ提出する。
+- 緩和長はJR在来線の参考係数を用いた全種類共通のSRBX簡易基準、最大カント不足90mmを採用。生成Aへの展開とAの拘束条件は未着手。[計算基準](research/transition-curve-design.md)・[メニュー調査](research/rail-parameter-menu.md)。
 
 - 2026-12-07、AEの保護切替・強調表示解決とKaizの切替成功を受領。Kaiz表示欠落は近隣の不完全グループが同期全体を中断する問題として修正。AEにも同じ波及性があるため共通処理で対応済み。最新ZIPでKaiz強調表示を再確認する。
 
@@ -57,7 +57,7 @@
 
 ## 次に行うこと
 
-1. 最新の保護・撤去版を両側へ入れ、上記実機確認とNGTOBuilder2同居を確認する。開発者から手動Publishの報告を受けたら1.0.0の公開完了を記録する。Actions失敗や追加確認の依頼があった場合だけ調査を再開する。
+1. 最新の近似緩和曲線/保護・撤去版を両側へ入れ、上記実機確認とNGTOBuilder2同居を確認する。開発者から手動Publishの報告を受けたら1.0.0の公開完了を記録する。Actions失敗や追加確認の依頼があった場合だけ調査を再開する。
 2. 新しい不具合は操作順・時刻と新しいログで調査する。完了済みの実機確認を未完了として再掲しない。
 
 ## 双方向連絡
@@ -68,6 +68,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: 生成Bの1本ベジェ緩和入口/出口、O/Ctrl+O、最短長拒否・速度警告を実装。全4build/19テスト群/171ファイルZIP照合成功。protocol 3、実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 通常部品サイズを維持して設定GUI全幅/列間余白を縮小。キャンセル/適用のみさらに2/3幅で中央配置。4build/設定・GUI・include回帰/169ファイルZIP照合成功、実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 設定GUIを標準ボタン/クリック音と9分割背景へ更新し、名称グレー/部品幅2/3へ変更。4build/18テスト群/169ファイルZIP・296 include照合成功。外観・音の実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 生成BのGキー設定GUIとHUDを追加。全4build/18テスト群/166ファイルZIP・296 include照合成功、実機未確認。曲線種類は仮選択で正円生成を維持。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

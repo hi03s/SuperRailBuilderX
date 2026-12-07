@@ -30,6 +30,7 @@
 - [カント付きカーブの段差・描画の乱れ（Issue #2）](research/cant-curve-rendering.md)
 - [GUIの描画Mod互換性](research/gui-rendering-compatibility.md)
 - [生成A/Bの共通数値入力メニューとCustomForm調査](research/rail-parameter-menu.md)
+- [生成Bの近似緩和曲線と最短緩和長の設計](research/transition-curve-design.md)
 - [Issue #3: 旧NGTOBuilder2同居時のツール起動クラッシュ](research/issue3-multiplayer-tool-crash.md)
 - [KaizPatchの片渡り判定・ワールド終了時描画の不具合](research/kaizpatch-crossover-and-render-errors.md)
 - [作業履歴](history)

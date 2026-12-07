@@ -28,6 +28,8 @@ export type SRBXBuilderPoint = {
 		| "circular_limited"
 		| "straight";
 	cantEdge?: number;
+	zeroCant?: boolean;
+	zeroCant?: boolean;
 	cantCenter?: number;
 	cantRandom?: number;
 	core?: RailCorePos;
@@ -101,6 +103,8 @@ export class SRBXApiCompat {
 		z: number,
 	): TileEntityLargeRailCore | null;
 	static getPlayerPosition(player: EntityPlayer): [number, number, number];
+	static getHeldBuilderRailName(player: EntityPlayer): string | null;
+	static getHeldBuilderRailName(player: EntityPlayer): string | null;
 	static getTileEntity(
 		world: World,
 		x: number,

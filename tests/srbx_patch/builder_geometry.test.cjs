@@ -14,7 +14,13 @@ const fn = (text, name) => {
 	assert(start >= 0, name);
 	return text.slice(start, text.indexOf("\n}", start) + 2);
 };
-vm.runInContext(read("SRBXMath") + read("SRBXBuilderGeometry"), context);
+vm.runInContext(
+	read("SRBXMath") +
+		read("SRBXTransitionGeometry") +
+		read("SRBXTransitionRules") +
+		read("SRBXBuilderGeometry"),
+	context,
+);
 const math = context.SRBXMath,
 	geometry = context.SRBXBuilderGeometry;
 const start = {
@@ -576,6 +582,39 @@ assert.equal(
 	"invalid_design",
 );
 assert.equal(calls, 1, "Invalid designs do not write the world");
+const transitionDesign = {
+	...design,
+	radius: 500,
+	length: 150,
+	curveType: 1,
+	designSpeed: 110,
+	railType: 0,
+};
+assert.equal(
+	context.processRequest(serverEntity, host, {
+		action: "create",
+		start,
+		end: start,
+		design: { ...transitionDesign, length: 10 },
+	}),
+	"transition_too_short",
+);
+assert.equal(
+	calls,
+	1,
+	"server rejects spoofed too-short transitions without changing blocks",
+);
+assert.equal(
+	context.processRequest(serverEntity, host, {
+		action: "create",
+		start,
+		end: { position: [999999, 0, 0] },
+		design: transitionDesign,
+	}),
+	"ok",
+);
+assert.equal(calls, 2, "speed warning allows a sufficiently long transition");
+assert(createdPair.every((point) => point.zeroCant && point.cantEdge === 0));
 assert.equal(
 	context.processRequest(serverEntity, host, { action: "undo" }),
 	"undo_ok",

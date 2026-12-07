@@ -1,5 +1,7 @@
 import { SRBXMath, SRBXVec3 } from "./SRBXMath";
 import { SRBXBuilderPoint } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
+import { SRBXTransitionGeometry } from "./SRBXTransitionGeometry";
+import { SRBXTransitionRules } from "./SRBXTransitionRules";
 
 export type SRBXBuilderDesign = {
 	length: number;
@@ -8,6 +10,9 @@ export type SRBXBuilderDesign = {
 	slopePermil: number;
 	verticalCurveRadius: number;
 	groundTargetY?: number;
+	curveType?: number;
+	designSpeed?: number;
+	railType?: number;
 };
 
 /** The same plan is used by preview and the server; a design never moves its start. */
@@ -119,7 +124,28 @@ export class SRBXBuilderGeometry {
 			design.verticalCurveRadius > 1000000
 		)
 			return null;
+		const type = design.curveType === undefined ? 0 : design.curveType;
+		if (
+			typeof type !== "number" ||
+			!isFinite(type) ||
+			Math.floor(type) !== type ||
+			type < 0 ||
+			type > 2
+		)
+			return null;
+		if (
+			type !== 0 &&
+			(!SRBXTransitionRules.valid(design.designSpeed, design.railType) ||
+				design.length + 1e-8 <
+					SRBXTransitionRules.minimumLength(
+						design.radius,
+						design.designSpeed,
+						design.railType,
+					))
+		)
+			return null;
 		if (design.groundTargetY !== undefined) {
+			if (type !== 0) return null;
 			if (design.slopePermil !== 0) return null;
 			const requiredLength = this.groundDesignLength(
 				source,
@@ -155,6 +181,21 @@ export class SRBXBuilderGeometry {
 			design.radius,
 			horizontal,
 		);
+		const transition =
+			type !== 0
+				? SRBXTransitionGeometry.plan(
+						start.position,
+						yaw,
+						design.radius,
+						horizontal,
+						type === 2,
+					)
+				: null;
+		if (type !== 0 && !transition) return null;
+		if (transition) {
+			curve.position = transition.position;
+			curve.endYaw = transition.endYaw;
+		}
 		const anchor =
 			curve.angle === 0
 				? horizontal / 3
@@ -165,14 +206,21 @@ export class SRBXBuilderGeometry {
 			direction: SRBXMath.directionFromYaw(curve.endYaw + 180),
 			anchorYaw: SRBXMath.normalizeDegrees(curve.endYaw + 180),
 			anchorPitch: 0,
-			anchorLength: anchor,
+			anchorLength: transition ? transition.endHandle : anchor,
 			markerPosition: curve.position.slice() as SRBXVec3,
 		};
 		start.anchorYaw = yaw;
 		start.direction = SRBXMath.directionFromYaw(yaw);
-		start.anchorLength = anchor;
+		start.anchorLength = transition ? transition.startHandle : anchor;
 		start.curveRadius =
-			Math.abs(design.radius) >= 10000 ? undefined : design.radius;
+			transition || Math.abs(design.radius) >= 10000
+				? undefined
+				: design.radius;
+		end.curveRadius = undefined;
+		// These are new rails. Preserve source rails, but do not inherit cant.
+		start.zeroCant = end.zeroCant = true;
+		start.cantEdge = start.cantCenter = start.cantRandom = 0;
+		end.cantEdge = end.cantCenter = end.cantRandom = 0;
 		this.straightSlope(start, end, design.slopePermil);
 		if (start.kind === "rail") {
 			start.anchorPitch = source.anchorPitch;

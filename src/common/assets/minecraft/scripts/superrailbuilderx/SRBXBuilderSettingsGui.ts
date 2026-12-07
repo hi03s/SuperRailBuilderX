@@ -325,10 +325,7 @@ export class SRBXBuilderSettingsGui {
 						}
 					}
 					centered(
-						error ||
-							builderSettingsText(
-								"7de9 548c 66f2 7dda 30fb 901f 5ea6 30fb 30ec 30fc 30eb 306f 4eee 8a2d 5b9a ff08 6b63 5186 3067 751f 6210 ff09",
-							),
+						error,
 						panelX,
 						panelY + panelHeight - 12,
 						cellWidth * 3,

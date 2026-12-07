@@ -2,6 +2,8 @@
 
 ## 判定と動作
 
+現在の要求プロトコルは3。生成Bの近似緩和曲線（curveType/designSpeed/railType）の追加に伴い、旧サーバーが正円として処理する混在を防ぐため2から更新した。
+
 `SRBXVersionGuard`を全ターゲットで共用する。SRBXの版文字列と要求プロトコルが完全一致した場合だけ処理する。片側の版が不明でも許可しない。KaizPatchX・AEのModバージョンを判定する機能ではない。
 
 サーバーはツールのDataMapへ`srbxServerVersion`と`srbxServerProtocol`を公開する。クライアントはDataMapごとにUUIDを生成し、`srbxVersionChallenge`へ書く。現在のサーバーが`srbxVersionAck`へ応答したことも照合する。クライアント側のUUIDはWeakHashMapで保持し、保存済みの版広告・応答を新しい接続で再利用しない。旧版から残る`VERSIONS`は照合に使わない。
@@ -18,7 +20,7 @@
 
 新サーバーは旧クライアントの版なし要求を拒否し、新クライアントは応答のない旧サーバーへ編集要求を送らない。両側が旧版の場合に、この保護を後付けすることはできない。同じ版表記のまま作成された過去の開発ZIPも識別できないため、確認時は必ず両側を同じ最新ZIPに交換し再起動する。これは互換性の確認機構で、改造クライアントの認証機構ではない。
 
-リリース時は`SRBX_LOCAL_VERSION`をpackage.json/各VERSIONと揃える。要求の互換性を変えるときは`SRBX_LOCAL_PROTOCOL`も更新する。現在は1.0.0 / protocol 2。保護・撤去追加前の開発版と混在させず、両側を同じZIPへ揃える。rtm-ts・参照ツールキット・Mod/JARの改変は不要。
+リリース時は`SRBX_LOCAL_VERSION`をpackage.json/各VERSIONと揃える。要求の互換性を変えるときは`SRBX_LOCAL_PROTOCOL`も更新する。現在は1.0.0 / protocol 3。両側を同じZIPへ揃える。rtm-ts・参照ツールキット・Mod/JARの改変は不要。
 
 ## 検証
 

@@ -14,6 +14,7 @@ export type SRBXGuiRow = {
 	iconY: number;
 	enabled?: boolean;
 	label?: string;
+	color?: number;
 };
 
 const GUI_TILE_SIZE = 16;
@@ -517,7 +518,7 @@ function renderSharedGui(
 					label,
 					width - GUI_TILE_SIZE - 4 - font.getStringWidth(label),
 					GUI_TOOL_FRAME_SIZE + row * GUI_TILE_SIZE + 4,
-					0xffffff,
+					rows[row].color === undefined ? 0xffffff : rows[row].color,
 				);
 				if (stopGuiOnGLError(`status-text-${row}`)) return;
 			}

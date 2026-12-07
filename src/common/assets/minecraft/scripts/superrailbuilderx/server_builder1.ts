@@ -14,6 +14,7 @@ import {
 } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBXMath } from "./SRBXMath";
 import { SRBXBuilderGeometry, SRBXBuilderDesign } from "./SRBXBuilderGeometry";
+import { SRBXTransitionRules } from "./SRBXTransitionRules";
 
 const VERSION = "1.0.0";
 
@@ -64,6 +65,20 @@ function processRequest(
 	const dataMap = entity.getResourceState().getDataMap();
 	dataMap.setBoolean("builder1CreatedAsNormalCrossing", false, 1);
 	if (SRBXApiCompat.getToolModel(entity) === "SuperRailBuilderX_builder2") {
+		const design = request.design;
+		if (
+			design &&
+			(design.curveType === 1 || design.curveType === 2) &&
+			SRBXTransitionRules.valid(design.designSpeed, design.railType) &&
+			typeof design.length === "number" &&
+			design.length + 1e-8 <
+				SRBXTransitionRules.minimumLength(
+					design.radius,
+					design.designSpeed,
+					design.railType,
+				)
+		)
+			return "transition_too_short";
 		const planned = SRBXBuilderGeometry.plan(request.start, request.design);
 		if (!planned) return "invalid_design";
 		request = {

@@ -7,6 +7,7 @@ import { SRBXAcceleratedRepeat } from "./SRBXAcceleratedRepeat";
 import { SRBXEndpointAvailability } from "./SRBXEndpointAvailability";
 import { SRBXToolGui } from "./SRBXToolGui";
 import { SRBXBuilderSettingsGui } from "./SRBXBuilderSettingsGui";
+import { SRBXTransitionRules } from "./SRBXTransitionRules";
 import {
 	SRBX_CURVE_TYPES,
 	SRBX_RAIL_TYPES,
@@ -180,6 +181,12 @@ function init(par1: ModelSetVehicle, par2: ModelObject): void {
 		"距離スナップの角度を変更",
 	);
 	keys.register("radiusLock", Keyboard.KEY_O, false, "曲線半径固定ON/OFF");
+	keys.register(
+		"curveQuickSettings",
+		Keyboard.KEY_O,
+		true,
+		"生成Bの軌間・速度を簡易設定",
+	);
 	keys.register("radiusIncrease", Keyboard.KEY_RIGHT, false, "曲線半径+1m");
 	keys.register("radiusDecrease", Keyboard.KEY_LEFT, false, "曲線半径-1m");
 	keys.register(
@@ -1417,6 +1424,14 @@ function showHelp(sender: ICommandSender): void {
 	NGTLog.sendChatMessage(sender, keys.getDescription("snapAngle"));
 	if (!builderB)
 		NGTLog.sendChatMessage(sender, keys.getDescription("radiusLock"));
+	else if (!crossoverBuilder) {
+		NGTLog.sendChatMessage(
+			sender,
+			builderSettingsText(
+				"5b 4f 5d 20 6b63 5186 2192 7de9 548c 5165 53e3 2192 7de9 548c 51fa 53e3 20 5b 43 74 72 6c 2b 4f 5d 20 624b 6301 3061 30ec 30fc 30eb 304b 3089 7c21 6613 8a2d 5b9a",
+			),
+		);
+	}
 	NGTLog.sendChatMessage(
 		sender,
 		builderB
@@ -1487,6 +1502,20 @@ function renderToolGui(
 	previewLength: number | null,
 	previewRadius: number | null = null,
 ): void {
+	const transition = builderB && !crossoverBuilder && state.curveType !== 0;
+	const minimum = transition
+		? SRBXTransitionRules.minimumLength(
+				state.curveRadius,
+				state.designSpeed,
+				state.railType,
+			)
+		: 0;
+	const tooShort = transition && state.designLength + 1e-8 < minimum;
+	const tooFast =
+		builderB &&
+		!crossoverBuilder &&
+		state.designSpeed >
+			SRBXTransitionRules.speedLimit(state.curveRadius, state.railType);
 	const labels = [
 		state.snapMode === "block"
 			? "ブロック"
@@ -1538,6 +1567,7 @@ function renderToolGui(
 			{
 				iconX: 4,
 				iconY: 2,
+				color: tooShort ? 0xff4444 : undefined,
 				label: builderB
 					? `${state.designLength.toFixed(2)} m`
 					: labels[2],
@@ -1572,14 +1602,12 @@ function renderToolGui(
 							iconY: 2,
 							label:
 								builderSettingsText("66f2 7dda 3a 20") +
-								SRBX_CURVE_TYPES[state.curveType] +
-								(state.curveType
-									? builderSettingsText("ff08 4eee ff09")
-									: ""),
+								SRBX_CURVE_TYPES[state.curveType],
 						},
 						{
 							iconX: 5,
 							iconY: 0,
+							color: tooFast ? 0xff4444 : undefined,
 							label:
 								builderSettingsText("8a2d 8a08 901f 5ea6 3a") +
 								state.designSpeed +
@@ -1599,6 +1627,10 @@ function renderToolGui(
 }
 
 function resultMessage(result: string): string {
+	if (result === "transition_too_short")
+		return builderSettingsText(
+			"7de9 548c 66f2 7dda 9577 304c 4e0d 8db3 3057 3066 3044 307e 3059",
+		);
 	if (result === "invalid_design")
 		return "長さ・半径の設定を確認してください（1区間のカーブは180度未満）";
 	if (result === "hold_rail_item") return "レールを手に持ってください";
@@ -1760,6 +1792,9 @@ function getDesign(state: BuilderState): SRBXBuilderDesign {
 		slopePermil: state.slopePermil || 0,
 		verticalCurveRadius: state.verticalCurveRadius,
 		groundTargetY: state.groundTargetY,
+		curveType: builderB && !crossoverBuilder ? state.curveType : undefined,
+		designSpeed: state.designSpeed,
+		railType: state.railType,
 	};
 }
 
@@ -2091,6 +2126,27 @@ function handleInput(
 		return;
 	}
 	if (keys.pressed("help")) showHelp(sender);
+	if (builderB && !crossoverBuilder && !state.awaitingResult) {
+		if (keys.pressed("radiusLock")) {
+			state.curveType = (state.curveType + 1) % 3;
+			state.groundTargetY = undefined;
+		}
+		if (keys.pressed("curveQuickSettings")) {
+			const name = SRBXApiCompat.getHeldBuilderRailName(host);
+			if (name === null)
+				NGTLog.sendChatMessage(sender, resultMessage("hold_rail_item"));
+			else {
+				state.railType = SRBXTransitionRules.railTypeFromName(
+					name,
+					state.railType,
+				);
+				state.designSpeed = SRBXTransitionRules.simpleSpeed(
+					state.curveRadius,
+					state.railType,
+				);
+			}
+		}
+	}
 	if (keys.down("exit")) dataMap.setBoolean("isEndEdit", true, 1);
 	if (keys.pressed("reset") && !state.awaitingResult) {
 		resetState(state);
@@ -2218,6 +2274,7 @@ function handleInput(
 	if (
 		!crossoverBuilder &&
 		keys.pressed("slopeGroundAlign") &&
+		(!builderB || state.curveType === 0) &&
 		!state.awaitingResult
 	)
 		alignZeroSlopeEndpointToGround(sender, state);
@@ -2295,6 +2352,24 @@ function handleInput(
 		!state.awaitingResult &&
 		state.selected.length === (builderB ? 1 : 2)
 	) {
+		if (
+			builderB &&
+			!crossoverBuilder &&
+			state.curveType !== 0 &&
+			state.designLength + 1e-8 <
+				SRBXTransitionRules.minimumLength(
+					state.curveRadius,
+					state.designSpeed,
+					state.railType,
+				)
+		) {
+			NGTLog.sendChatMessage(
+				sender,
+				"§c[SuperRailBuilderX] " +
+					resultMessage("transition_too_short"),
+			);
+			return;
+		}
 		const pair = builderB
 			? getDesignPair(state)
 			: orientPair(state.selected[0], state.selected[1], state);

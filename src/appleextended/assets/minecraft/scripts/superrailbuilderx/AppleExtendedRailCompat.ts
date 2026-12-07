@@ -47,6 +47,7 @@ export type AppleExtendedBuilderPoint = {
 	markerPosition: RailCorePos;
 	ownerBlock?: RailCorePos;
 	cantEdge?: number;
+	zeroCant?: boolean;
 	cantCenter?: number;
 	cantRandom?: number;
 	core?: RailCorePos;
@@ -978,6 +979,10 @@ export class AppleExtendedRailCompat {
 					)
 				: this.createFreePoint(end);
 		if (!startRP || !endRP) return { status: "rail_endpoint_changed" };
+		if (start.zeroCant)
+			startRP.cantEdge = startRP.cantCenter = startRP.cantRandom = 0;
+		if (end.zeroCant)
+			endRP.cantEdge = endRP.cantCenter = endRP.cantRandom = 0;
 		if (!this.areBoundaryPositions([startRP, endRP]))
 			return { status: "endpoint_not_on_block_boundary" };
 		// Revalidate the connected endpoint's position/heading, but use this

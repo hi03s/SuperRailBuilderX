@@ -5,10 +5,20 @@ import {
 } from "jp.ngt.rtm.rail";
 import { RailPosition } from "jp.ngt.rtm.rail.util";
 import { EntityPlayer } from "net.minecraft.entity.player";
+import { RTMItem } from "jp.ngt.rtm";
+import { ItemRail } from "jp.ngt.rtm.item";
 
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getHeldBuilderRailName(player: EntityPlayer): string | null {
+		const held = player.inventory.getCurrentItem();
+		if (!held || held.getItem() !== RTMItem.itemLargeRail) return null;
+		const property = ItemRail.getProperty(held);
+		return property && property.railModel
+			? String(property.railModel)
+			: null;
+	}
 	static getRailProtectionCores(
 		core: TileEntityLargeRailCore,
 	): TileEntityLargeRailCore[] {

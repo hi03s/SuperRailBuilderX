@@ -77,6 +77,7 @@ type BuilderPoint = {
 	core?: [number, number, number];
 	index?: number;
 	cantEdge?: number;
+	zeroCant?: boolean;
 	cantCenter?: number;
 	cantRandom?: number;
 };
@@ -175,6 +176,14 @@ declare const Packages: {
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static getHeldBuilderRailName(player: EntityPlayer): string | null {
+		const held = player.inventory.getCurrentItem();
+		if (!held || held.getItem() !== RTMItem.itemLargeRail) return null;
+		const property = ItemRail.getProperty(held);
+		return property && property.railModel
+			? String(property.railModel)
+			: null;
+	}
 	static getRailProtectionCores(
 		core: TileEntityLargeRailCore,
 	): TileEntityLargeRailCore[] {
@@ -3569,6 +3578,10 @@ export class SRBXApiCompat {
 			);
 		else endRP = this.createBuilderFreePoint(end, preserveEndpointGeometry);
 		if (!startRP || !endRP) return { status: "rail_endpoint_changed" };
+		if (start.zeroCant)
+			startRP.cantEdge = startRP.cantCenter = startRP.cantRandom = 0;
+		if (end.zeroCant)
+			endRP.cantEdge = endRP.cantCenter = endRP.cantRandom = 0;
 		if (
 			!preserveEndpointGeometry &&
 			!this.areBoundaryPositions([startRP, endRP])
