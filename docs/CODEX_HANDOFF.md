@@ -23,7 +23,6 @@
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
-- 2026-12-08 ローカルCodex: 端点移動時のベジェアンカー長の実装と、移動前後のレール長比による補正の有効性を調査する。今回は実装変更を行わず設計判断を整理する。
 
 
 
@@ -39,6 +38,7 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- 端点移動はKaiz/AEともアンカー長を保持する。比率補正は水平弦長比による両端水平アンカー補正を推奨候補とし、実装する場合は垂直方針・分岐・両端Undo復元を合わせて設計する。Ctrl沿線移動で元線形を保存する処理は別課題。今回調査のみ。[検討](research/rail-mover-anchor-scaling.md)。
 - 緩和生成成功後だけ正円へ戻ること、移動で2本の接続点を選んだ後のCtrl中レール上スナップ/解除/移動/Undo、分割の未選択時Ctrl中点/右クリック確定をKaiz/AEで確認する。
 - KaizのHUDをPost(ALL)へ遅延描画する実装を追加。手持ちアイテムとの前後関係、Tabホイール、G詳細GUI、切替/再入場/リロードを実機確認する。AEの経路は維持。異常時は操作順と`[SuperRailBuilderX HUD]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出する。[設計・診断](research/gui-rendering-compatibility.md)。
 - Ctrl+Oの正円→緩和自動選択をKaiz/AEで確認する。自由点/未選択/直線接続（接続端付近10000m以上）は入口、曲線接続は出口。既選択の入口/出口は維持。左右・両端接続、速度/最短長調整と組み合わせて確認する。
@@ -73,6 +73,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-08 ローカルCodex: 端点移動時のアンカー長保持をKaiz/AEで確認。水平弦長比と仮弧長比を数値比較し、補正案・Undo/線形維持の制限を整理。文書のみ、コード/ZIP変更なし。[検討](research/rail-mover-anchor-scaling.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 緩和生成成功後の正円復帰、Kaiz HUDの遅延描画、移動Ctrlレール上/分割Ctrl中点スナップを追加。4build/全20テスト群/172ファイルZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 設計速度の超過表示を最大カント・カント不足0mmへ変更。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: Ctrl+Oで正円選択時に起点から緩和種類を自動選択。接続端付近の半径で入口/出口を判定し、既選択は維持。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

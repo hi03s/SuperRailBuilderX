@@ -29,6 +29,7 @@
 - [AEの重複区間と自動分割境界](research/appleextended-overlap-rail-patch.md)
 - [カント付きカーブの段差・描画の乱れ（Issue #2）](research/cant-curve-rendering.md)
 - [GUIの描画Mod互換性](research/gui-rendering-compatibility.md)
+- [端点移動時のアンカー長と比率補正](research/rail-mover-anchor-scaling.md)
 - [生成A/Bの共通数値入力メニューとCustomForm調査](research/rail-parameter-menu.md)
 - [生成Bの近似緩和曲線と最短緩和長の設計](research/transition-curve-design.md)
 - [Issue #3: 旧NGTOBuilder2同居時のツール起動クラッシュ](research/issue3-multiplayer-tool-crash.md)
