@@ -1,4 +1,4 @@
-import { GuiScreen, GuiTextField } from "net.minecraft.client.gui";
+import { GuiButton, GuiScreen, GuiTextField } from "net.minecraft.client.gui";
 import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
 import { NGTUtilClient, MCWrapperClient } from "jp.ngt.ngtlib.util";
 import { NGTLog } from "jp.ngt.ngtlib.io";
@@ -27,6 +27,7 @@ type Control = {
 	label: string;
 	key?: TextKey;
 	field?: GuiTextField;
+	nativeButton?: GuiButton;
 	button?: () => string;
 	action?: () => void;
 };
@@ -55,7 +56,8 @@ export class SRBXBuilderSettingsGui {
 			error = "";
 		let panelX = 0,
 			panelY = 0,
-			cellWidth = 0;
+			cellWidth = 0,
+			controlWidth = 0;
 		const rowHeight = 49,
 			panelHeight = 214;
 		const repeat = Keyboard.areRepeatEventsEnabled();
@@ -202,17 +204,29 @@ export class SRBXBuilderSettingsGui {
 		const init = (): void => {
 			read();
 			cellWidth = Math.floor(Math.min(510, screen.width - 12) / 3);
+			controlWidth = Math.floor(((cellWidth - 12) * 2) / 3);
 			panelX = Math.floor((screen.width - cellWidth * 3) / 2);
 			panelY = Math.max(2, Math.floor((screen.height - panelHeight) / 2));
 			for (let i = 0; i < controls.length; i++) {
 				const c = controls[i];
-				if (!c.key) continue;
 				const p = position(c);
+				const x =
+					p[0] + Math.floor((cellWidth - 12 - controlWidth) / 2);
+				if (!c.key) {
+					c.nativeButton = SRBXParameterFormCompat.createButton(
+						i,
+						x,
+						p[1] + (c.cell < 9 ? 15 : 2),
+						controlWidth,
+						20,
+					);
+					continue;
+				}
 				c.field = SRBXParameterFormCompat.createTextField(
 					i,
-					p[0],
+					x,
 					p[1] + 15,
-					cellWidth - 12,
+					controlWidth,
 					20,
 				);
 				c.field.setMaxStringLength(16);
@@ -234,6 +248,7 @@ export class SRBXBuilderSettingsGui {
 			y: number,
 			width: number,
 			color: number,
+			shadow: boolean = false,
 		): void => {
 			const fontWidth = mc.fontRenderer.getStringWidth(text);
 			const scale = Math.min(1, (width - 4) / Math.max(1, fontWidth));
@@ -241,7 +256,9 @@ export class SRBXBuilderSettingsGui {
 			try {
 				GL11.glTranslatef(x + (width - fontWidth * scale) / 2, y, 0);
 				GL11.glScalef(scale, scale, 1);
-				SRBXApiCompat.drawGuiTextWithShadow(text, 0, 0, color);
+				if (shadow)
+					SRBXApiCompat.drawGuiTextWithShadow(text, 0, 0, color);
+				else SRBXParameterFormCompat.drawLabel(text, 0, 0, color);
 			} finally {
 				GL11.glPopMatrix();
 			}
@@ -250,12 +267,11 @@ export class SRBXBuilderSettingsGui {
 			try {
 				const visible = SRBXToolGui.renderPanel((width, height) => {
 					SRBXToolGui.panelRect(0, 0, width, height, -2013265920);
-					SRBXToolGui.panelRect(
+					SRBXToolGui.panelBackground(
 						panelX,
 						panelY,
-						panelX + cellWidth * 3,
-						panelY + panelHeight,
-						-14671840,
+						cellWidth * 3,
+						panelHeight,
 					);
 					centered(
 						builderSettingsText(
@@ -264,7 +280,7 @@ export class SRBXBuilderSettingsGui {
 						panelX,
 						panelY + 5,
 						cellWidth * 3,
-						0xffffff,
+						0x404040,
 					);
 					for (let i = 0; i < controls.length; i++) {
 						const c = controls[i],
@@ -275,25 +291,31 @@ export class SRBXBuilderSettingsGui {
 								p[0],
 								p[1],
 								cellWidth - 12,
-								0xffffff,
+								0x404040,
 							);
 						if (c.field) c.field.drawTextBox();
 						else {
 							const y = p[1] + (c.cell < 9 ? 15 : 2),
-								w = cellWidth - 12;
+								w = controlWidth,
+								x = p[0] + Math.floor((cellWidth - 12 - w) / 2);
 							const hover =
-								mouseX >= p[0] &&
-								mouseX < p[0] + w &&
+								mouseX >= x &&
+								mouseX < x + w &&
 								mouseY >= y &&
 								mouseY < y + 20;
-							SRBXToolGui.panelRect(
-								p[0],
-								y,
-								p[0] + w,
-								y + 20,
-								hover ? -11171644 : -12632257,
+							SRBXParameterFormCompat.drawButton(
+								c.nativeButton,
+								mouseX,
+								mouseY,
 							);
-							centered(c.button(), p[0], y + 6, w, 0xffffff);
+							centered(
+								c.button(),
+								x,
+								y + 6,
+								w,
+								hover ? 0xffffa0 : 0xe0e0e0,
+								true,
+							);
 						}
 					}
 					centered(
@@ -304,7 +326,7 @@ export class SRBXBuilderSettingsGui {
 						panelX,
 						panelY + panelHeight - 12,
 						cellWidth * 3,
-						error ? 0xff7777 : 0xffdd77,
+						error ? 0xb00020 : 0x806000,
 					);
 				});
 				if (!visible) finish(false);
@@ -328,14 +350,10 @@ export class SRBXBuilderSettingsGui {
 			if (button !== 0) return;
 			for (let i = 0; i < controls.length; i++) {
 				const c = controls[i];
-				if (!c.action) continue;
-				const p = position(c),
-					top = p[1] + (c.cell < 9 ? 15 : 2);
 				if (
-					x >= p[0] &&
-					x < p[0] + cellWidth - 12 &&
-					y >= top &&
-					y < top + 20
+					c.action &&
+					c.nativeButton &&
+					SRBXParameterFormCompat.pressButton(c.nativeButton, x, y)
 				) {
 					c.action();
 					break;

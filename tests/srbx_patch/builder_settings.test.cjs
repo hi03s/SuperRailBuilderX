@@ -26,8 +26,11 @@ function fixture(ae = false) {
 		repeated = false,
 		applied = null;
 	const fields = [],
+		buttons = [],
+		labelColors = [],
 		labels = [],
 		keys = new Set();
+	let sounds = 0;
 	const keyboard = {
 		KEY_ESCAPE: 1,
 		KEY_G: 34,
@@ -98,6 +101,21 @@ function fixture(ae = false) {
 		drawGuiTextWithShadow: (text) => labels.push(text),
 	};
 	const compat = {
+		createButton: (id, x, y, w, h) => {
+			const b = { id, x, y, w, h };
+			buttons.push(b);
+			return b;
+		},
+		drawButton() {},
+		pressButton: (b, x, y) => {
+			const hit = x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+			if (hit) sounds++;
+			return hit;
+		},
+		drawLabel: (text, x, y, color) => {
+			labels.push(text);
+			labelColors.push(color);
+		},
 		typeTextField: (f, text, code) => f.func_146201_a(text, code),
 		createTextField: (id, x, y, w, h) => new Field(x, y, w, h),
 		clickTextField: (f, x, y) =>
@@ -131,6 +149,7 @@ function fixture(ae = false) {
 		SRBXParameterFormCompat: compat,
 		SRBXToolGui: {
 			panelRect() {},
+			panelBackground() {},
 			renderPanel: (draw) => {
 				draw(screen.field_146294_l, screen.field_146295_m);
 				return true;
@@ -170,6 +189,9 @@ function fixture(ae = false) {
 		keys,
 		labels,
 		fields,
+		buttons,
+		labelColors,
+		sounds: () => sounds,
 		mc,
 		keyboard,
 		api,
@@ -228,12 +250,32 @@ for (const ae of [false, true]) {
 	const screen = f.screen(),
 		click = (column, row) =>
 			screen.func_73864_a(
-				6 + column * 166 + 10,
+				6 + column * 166 + 77,
 				13 + 22 + row * 49 + (row < 3 ? 15 : 2) + 5,
 				0,
 			);
 	// R -> straight -> L preserves radius and disables numeric input at infinity.
 	const radius = f.fields[0];
+	assert.equal(
+		radius.w,
+		Math.floor((154 * 2) / 3),
+		"input width is two thirds",
+	);
+	assert.equal(
+		radius.x,
+		12 + 166 + Math.floor((154 - radius.w) / 2),
+		"input centered in cell",
+	);
+	assert(
+		f.buttons.every((button) => button.w === radius.w),
+		"button width matches inputs",
+	);
+	screen.func_73864_a(16, 55, 0);
+	assert.equal(f.sounds(), 0, "old wide hit area is no longer clickable");
+	click(0, 0); // hit the native button, then return to the initial R state.
+	assert.equal(f.sounds(), 1, "one menu click sound per button press");
+	click(0, 0);
+	click(0, 0);
 	screen.func_73869_a("", 15);
 	assert(radius.focused, "Tab focuses first editable field");
 	screen.func_73869_a("9", 10);
@@ -259,6 +301,10 @@ for (const ae of [false, true]) {
 	assert(f.labels.includes("緩和曲線(入口)"));
 	assert(f.labels.includes("キャンセル"));
 	assert(f.labels.includes("適用"));
+	assert(
+		f.labelColors.includes(0x404040),
+		"inventory-gray names without shadows",
+	);
 	screen.field_146294_l = 320;
 	screen.func_73866_w_();
 	assert.equal(
@@ -298,7 +344,11 @@ for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 				name.startsWith("SRBXParameterFormCompat.__rtmx_") &&
 				name.endsWith(".compat.js"),
 		);
-	const font = {},
+	const drawn = [],
+		played = [],
+		labels = [];
+	const sound = {};
+	const font = { func_78276_b: (...args) => labels.push(args) },
 		registry = {};
 	const context = vm.createContext({
 		RTMX_COMPAT_TARGETS: registry,
@@ -307,6 +357,24 @@ for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 				minecraft: {
 					client: {
 						gui: {
+							GuiButton: class {
+								constructor(...args) {
+									this.args = args;
+									this.hit = true;
+								}
+								func_146112_a(...args) {
+									drawn.push(args);
+								}
+								func_191745_a(...args) {
+									drawn.push(args);
+								}
+								func_146116_c() {
+									return this.hit;
+								}
+								func_146113_a(handler) {
+									played.push(handler);
+								}
+							},
 							GuiTextField: class {
 								constructor(...args) {
 									this.args = args;
@@ -321,7 +389,10 @@ for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 					ngtlib: {
 						util: {
 							NGTUtilClient: {
-								getMinecraft: () => ({ field_71466_p: font }),
+								getMinecraft: () => ({
+									field_71466_p: font,
+									func_147118_V: () => sound,
+								}),
 							},
 						},
 					},
@@ -331,6 +402,21 @@ for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 	});
 	vm.runInContext(fs.readFileSync(directory + "/" + file, "utf8"), context);
 	const api = Object.values(registry[target])[0].SRBXParameterFormCompat;
+	const nativeButton = api.createButton(7, 10, 20, 90, 20);
+	assert.deepEqual(nativeButton.args, [7, 10, 20, 90, 20, ""]);
+	api.drawButton(nativeButton, 11, 22);
+	assert.equal(
+		drawn[0].length,
+		target === "kaizpatch" || target === "mc1710" ? 3 : 4,
+		target + " native menu renderer",
+	);
+	assert(api.pressButton(nativeButton, 11, 22));
+	assert.deepEqual(played, [sound]);
+	nativeButton.hit = false;
+	assert(!api.pressButton(nativeButton, 0, 0));
+	assert.equal(played.length, 1);
+	api.drawLabel("title", 1, 2, 0x404040);
+	assert.deepEqual(labels[0], ["title", 1, 2, 0x404040]);
 	const field = api.createTextField(7, 10, 20, 30, 40);
 	assert.equal(
 		field.args.length,
@@ -369,6 +455,78 @@ for (const target of ["kaizpatch", "mc1710", "appleextended", "mc1122"]) {
 		0,
 	);
 	assert.deepEqual(clicked, [1, 2, 0]);
+}
+// Nine-slice atlas coordinates, complete coverage and clipped edge tiles.
+const toolGui = fs.readFileSync(root + "SRBXToolGui.js", "utf8");
+const frameStart = toolGui.indexOf("SRBXToolGui.panelBackground = function");
+assert(frameStart >= 0);
+const frameBody = toolGui.slice(
+	toolGui.indexOf("function", frameStart),
+	toolGui.indexOf("\n    };", frameStart) + 6,
+);
+for (const [width, height] of [
+	[498, 214],
+	[300, 214],
+	[33, 35],
+	[32, 32],
+]) {
+	const tiles = [],
+		matrices = [];
+	const frame = vm.createContext({
+		GL11: {
+			GL_TEXTURE: 1,
+			GL_MODELVIEW: 2,
+			GL_TEXTURE_MATRIX: 3,
+			glColor4f() {},
+			glMatrixMode() {},
+			glLoadIdentity() {},
+			glScalef() {},
+			glLoadMatrix: (matrix) => matrices.push(matrix),
+		},
+		GL13: { GL_TEXTURE0: 0, glActiveTexture() {} },
+		NGTUtilClient: { bindTexture() {} },
+		GUI_BASE_TEXTURE: {},
+		GUI_DRAW_TEXTURE_SIZE: 256,
+		GUI_TEXTURE_SIZE: 512,
+		guiTileTextureMatrix: {},
+		saveGuiMatrix() {},
+		drawGuiTile: (x, y, tx, ty, w = 16, h = 16) =>
+			tiles.push({ x, y, tx, ty, w, h }),
+	});
+	vm.runInContext("(" + frameBody + ")", frame)(6, 13, width, height);
+	assert.deepEqual(
+		tiles.slice(0, 4).map((tile) => [tile.tx, tile.ty]),
+		[
+			[7, 0],
+			[9, 0],
+			[7, 2],
+			[9, 2],
+		],
+	);
+	assert.equal(
+		tiles.reduce((area, tile) => area + tile.w * tile.h, 0),
+		width * height,
+	);
+	assert(
+		tiles.every(
+			(t) =>
+				t.tx >= 7 &&
+				t.tx <= 9 &&
+				t.ty >= 0 &&
+				t.ty <= 2 &&
+				t.w <= 16 &&
+				t.h <= 16 &&
+				t.x >= 6 &&
+				t.y >= 13 &&
+				t.x + t.w <= 6 + width &&
+				t.y + t.h <= 13 + height,
+		),
+	);
+	assert.equal(
+		matrices.length,
+		1,
+		"frame restores the texture matrix before vanilla buttons",
+	);
 }
 // Exercise the actual B integration: G commits to the local settings only.
 const builder = fs.readFileSync(root + "render_builder1.js", "utf8");

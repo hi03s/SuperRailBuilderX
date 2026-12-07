@@ -1,6 +1,31 @@
-import { GuiTextField } from "net.minecraft.client.gui";
+import { GuiButton, GuiTextField } from "net.minecraft.client.gui";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXParameterFormCompat {
+	static createButton(
+		id: number,
+		x: number,
+		y: number,
+		width: number,
+		height: number,
+	): GuiButton {
+		return new GuiButton(id, x, y, width, height, "");
+	}
+	static drawButton(button: GuiButton, mouseX: number, mouseY: number): void {
+		button.drawButton(NGTUtilClient.getMinecraft(), mouseX, mouseY, 0);
+	}
+	static pressButton(
+		button: GuiButton,
+		mouseX: number,
+		mouseY: number,
+	): boolean {
+		const mc = NGTUtilClient.getMinecraft();
+		if (!button.mousePressed(mc, mouseX, mouseY)) return false;
+		button.playPressSound(mc.getSoundHandler());
+		return true;
+	}
+	static drawLabel(text: string, x: number, y: number, color: number): void {
+		NGTUtilClient.getMinecraft().fontRenderer.drawString(text, x, y, color);
+	}
 	static typeTextField(
 		field: GuiTextField,
 		character: string,

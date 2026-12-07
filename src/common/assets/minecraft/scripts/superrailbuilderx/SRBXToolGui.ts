@@ -565,6 +565,51 @@ export class SRBXToolGui {
 	): void {
 		drawGuiRect(left, top, right, bottom, color);
 	}
+	/** Nine-slice panel at atlas cells (7,0)..(9,2); corners retain 16px. */
+	static panelBackground(
+		left: number,
+		top: number,
+		width: number,
+		height: number,
+	): void {
+		if (width < 32 || height < 32) return;
+		GL13.glActiveTexture(GL13.GL_TEXTURE0);
+		NGTUtilClient.bindTexture(GUI_BASE_TEXTURE);
+		GL11.glColor4f(1, 1, 1, 1);
+		saveGuiMatrix(GL11.GL_TEXTURE_MATRIX, guiTileTextureMatrix);
+		GL11.glMatrixMode(GL11.GL_TEXTURE);
+		try {
+			GL11.glLoadIdentity();
+			GL11.glScalef(
+				GUI_DRAW_TEXTURE_SIZE / GUI_TEXTURE_SIZE,
+				GUI_DRAW_TEXTURE_SIZE / GUI_TEXTURE_SIZE,
+				1,
+			);
+			GL11.glMatrixMode(GL11.GL_MODELVIEW);
+			const right = left + width - 16,
+				bottom = top + height - 16;
+			drawGuiTile(left, top, 7, 0);
+			drawGuiTile(right, top, 9, 0);
+			drawGuiTile(left, bottom, 7, 2);
+			drawGuiTile(right, bottom, 9, 2);
+			for (let x = left + 16; x < right; x += 16) {
+				const w = Math.min(16, right - x);
+				drawGuiTile(x, top, 8, 0, w);
+				drawGuiTile(x, bottom, 8, 2, w);
+				for (let y = top + 16; y < bottom; y += 16)
+					drawGuiTile(x, y, 8, 1, w, Math.min(16, bottom - y));
+			}
+			for (let y = top + 16; y < bottom; y += 16) {
+				const h = Math.min(16, bottom - y);
+				drawGuiTile(left, y, 7, 1, 16, h);
+				drawGuiTile(right, y, 9, 1, 16, h);
+			}
+		} finally {
+			GL11.glMatrixMode(GL11.GL_TEXTURE);
+			GL11.glLoadMatrix(guiTileTextureMatrix);
+			GL11.glMatrixMode(GL11.GL_MODELVIEW);
+		}
+	}
 	static renderWheel(
 		selected: number,
 		choose: (width: number, height: number) => number,
