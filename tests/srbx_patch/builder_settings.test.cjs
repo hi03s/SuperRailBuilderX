@@ -174,6 +174,10 @@ function fixture(ae = false) {
 		};
 	const expand = (text) => (ae ? text.replace(/\\([\s\S])/g, "$1") : text);
 	vm.runInContext(expand(settings), context);
+	vm.runInContext(
+		fs.readFileSync(root + "SRBXTransitionRules.js", "utf8"),
+		context,
+	);
 	vm.runInContext(expand(gui), context);
 	const entity = {
 		field_70128_L: false,
@@ -253,7 +257,10 @@ for (const ae of [false, true]) {
 		click = (column, row) =>
 			screen.func_73864_a(
 				84 + column * 114 + 57,
-				13 + 22 + row * 49 + (row < 3 ? 15 : 2) + 5,
+				f.fields[0].y +
+					row * (f.fields[2].y - f.fields[0].y) +
+					(row < 4 ? 0 : -13) +
+					5,
 				0,
 			);
 	// R -> straight -> L preserves radius and disables numeric input at infinity.
@@ -268,13 +275,13 @@ for (const ae of [false, true]) {
 		f.buttons.every(
 			(button) =>
 				button.w ===
-				(button.id >= 9 ? Math.floor((radius.w * 2) / 3) : radius.w),
+				(button.id >= 10 ? Math.floor((radius.w * 2) / 3) : radius.w),
 		),
 		"only cancel/apply get an additional two-thirds reduction",
 	);
 	for (const [id, column] of [
-		[9, 0],
-		[10, 2],
+		[10, 0],
+		[11, 2],
 	]) {
 		const b = f.buttons.find((button) => button.id === id);
 		assert.equal(
@@ -299,11 +306,35 @@ for (const ae of [false, true]) {
 	click(0, 0);
 	assert.equal(radius.text, "∞");
 	assert(!radius.enabled);
+	click(0, 3);
+	assert.equal(f.fields[1].text, "40.25", "straight keeps its length");
 	click(0, 0);
 	assert.equal(radius.text, "450");
 	assert(radius.enabled);
+	radius.text = "500";
+	f.fields[5].text = "80";
+	f.fields[1].text = "invalid";
+	click(0, 3);
+	assert.equal(
+		f.fields[1].text,
+		"84.00",
+		"adjust uses current GUI speed and radius",
+	);
+	assert.equal(f.applied(), null, "adjust only edits the draft");
+	f.fields[5].text = "invalid";
+	click(0, 3);
+	assert.equal(f.fields[1].text, "84.00", "invalid speed preserves length");
+	f.fields[5].text = "999";
+	click(0, 3);
+	assert.equal(
+		f.fields[1].text,
+		"84.00",
+		"over-512m result preserves length",
+	);
+	f.fields[5].text = "100";
+	radius.text = "450";
 	f.fields[1].text = "512.01";
-	click(2, 3);
+	click(2, 4);
 	assert(!f.applied());
 	assert(f.screen());
 	f.fields[1].text = "123.45";
@@ -319,6 +350,12 @@ for (const ae of [false, true]) {
 	assert(f.labels.includes("緩和曲線(入口)"));
 	assert(f.labels.includes("キャンセル"));
 	assert(f.labels.includes("適用"));
+	assert(f.labels.includes("緩和曲線長"));
+	assert(f.labels.includes("長さを調整"));
+	assert(
+		f.buttons.every((b) => b.y + b.h <= screen.field_146295_m),
+		"all buttons fit screen height",
+	);
 	assert(
 		f.labelColors.includes(0x404040),
 		"inventory-gray names without shadows",

@@ -7,6 +7,7 @@ import { GL11 } from "org.lwjgl.opengl";
 import { SRBXParameterFormCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXParameterFormCompat";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBXToolGui } from "./SRBXToolGui";
+import { SRBXTransitionRules } from "./SRBXTransitionRules";
 import {
 	BuilderSettings,
 	BuilderSettingsDraft,
@@ -58,8 +59,8 @@ export class SRBXBuilderSettingsGui {
 			panelY = 0,
 			cellWidth = 0,
 			controlWidth = 0;
-		const rowHeight = 49,
-			panelHeight = 214;
+		let rowHeight = 49,
+			panelHeight = 263;
 		const repeat = Keyboard.areRepeatEventsEnabled();
 		const read = (): void => {
 			for (let i = 0; i < controls.length; i++) {
@@ -186,12 +187,46 @@ export class SRBXBuilderSettingsGui {
 			},
 			{
 				cell: 9,
+				label: builderSettingsText("7de9 548c 66f2 7dda 9577"),
+				button: () => builderSettingsText("9577 3055 3092 8abf 6574"),
+				action: () => {
+					read();
+					if (draft.direction === 2) return;
+					const result = validateBuilderSettings({
+						...draft,
+						length: "1",
+						verticalRadius: "1000",
+						slope: "0",
+						height: "0",
+					});
+					if (!result.value) {
+						error = result.error;
+						return;
+					}
+					const length = SRBXTransitionRules.minimumLength(
+						result.value.radius,
+						result.value.speed,
+						result.value.railType,
+					);
+					if (length > 512) {
+						error = builderSettingsText(
+							"6700 77ed 7de9 548c 66f2 7dda 9577 304c 35 31 32 6d 3092 8d85 3048 3066 3044 307e 3059",
+						);
+						return;
+					}
+					draft.length = length.toFixed(2);
+					controls[2].field.setText(draft.length);
+					error = "";
+				},
+			},
+			{
+				cell: 12,
 				label: "",
 				button: () => builderSettingsText("30ad 30e3 30f3 30bb 30eb"),
 				action: () => finish(false),
 			},
 			{
-				cell: 11,
+				cell: 14,
 				label: "",
 				button: () => builderSettingsText("9069 7528"),
 				action: () => finish(true),
@@ -202,9 +237,14 @@ export class SRBXBuilderSettingsGui {
 			panelY + 22 + Math.floor(c.cell / 3) * rowHeight,
 		];
 		const buttonWidth = (c: Control): number =>
-			c.cell >= 9 ? Math.floor((controlWidth * 2) / 3) : controlWidth;
+			c.cell >= 12 ? Math.floor((controlWidth * 2) / 3) : controlWidth;
 		const init = (): void => {
 			read();
+			rowHeight = Math.min(
+				49,
+				Math.max(39, Math.floor((screen.height - 22) / 5)),
+			);
+			panelHeight = rowHeight * 5 + 18;
 			const previousCellWidth = Math.floor(
 				Math.min(510, screen.width - 12) / 3,
 			);
@@ -222,7 +262,7 @@ export class SRBXBuilderSettingsGui {
 					c.nativeButton = SRBXParameterFormCompat.createButton(
 						i,
 						x,
-						p[1] + (c.cell < 9 ? 15 : 2),
+						p[1] + (c.cell < 12 ? 15 : 2),
 						width,
 						20,
 					);
@@ -301,7 +341,7 @@ export class SRBXBuilderSettingsGui {
 							);
 						if (c.field) c.field.drawTextBox();
 						else {
-							const y = p[1] + (c.cell < 9 ? 15 : 2),
+							const y = p[1] + (c.cell < 12 ? 15 : 2),
 								w = buttonWidth(c),
 								x = p[0] + Math.floor((cellWidth - 12 - w) / 2);
 							const hover =
