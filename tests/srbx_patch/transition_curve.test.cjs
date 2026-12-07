@@ -204,7 +204,11 @@ Object.assign(context, {
 		downOptionKey: () => false,
 	},
 	SRBXApiCompat: api,
-	NGTLog: { sendChatMessage() {} },
+	NGTLog: {
+		sendChatMessage() {
+			throw new Error("quick setup must be silent");
+		},
+	},
 	repeatedKey: () => false,
 	Keyboard: { isKeyDown: () => false },
 	Mouse: { getDWheel: () => 0 },
@@ -244,10 +248,42 @@ pressed = "curveQuickSettings";
 context.handleInput({}, entity, 0, false, false);
 assert.equal(state.railType, 2);
 assert.equal(state.designSpeed, rules.simpleSpeed(500, 2));
+assert.equal(
+	state.designLength,
+	rules.minimumLength(500, state.designSpeed, 2),
+);
 heldName = "unknown";
 state.railType = 3;
+state.designSpeed = 999;
+state.designLength = 512;
+state.groundTargetY = 20;
 context.handleInput({}, entity, 0, false, false);
 assert.equal(state.railType, 3);
+assert.equal(state.designSpeed, rules.simpleSpeed(500, 3));
+assert.equal(
+	state.designLength,
+	rules.minimumLength(500, state.designSpeed, 3),
+);
+assert.equal(state.groundTargetY, undefined);
+heldName = null;
+state.railType = 0;
+state.designSpeed = 999;
+state.designLength = 512;
+context.handleInput({}, entity, 0, false, false);
+assert.equal(state.railType, 0);
+assert.equal(state.designSpeed, rules.simpleSpeed(500, 0));
+assert.equal(
+	state.designLength,
+	rules.minimumLength(500, state.designSpeed, 0),
+);
+state.curveRadius = 10000;
+state.designLength = 123.45;
+state.groundTargetY = 20;
+context.handleInput({}, entity, 0, false, false);
+assert.equal(state.designSpeed, 130);
+assert.equal(state.designLength, 123.45, "straight keeps its current length");
+assert.equal(state.groundTargetY, 20, "straight keeps ground alignment");
+state.curveRadius = 500;
 state.curveType = 1;
 state.designSpeed = 110;
 state.railType = 0;

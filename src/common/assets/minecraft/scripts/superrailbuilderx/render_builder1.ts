@@ -2133,17 +2133,25 @@ function handleInput(
 		}
 		if (keys.pressed("curveQuickSettings")) {
 			const name = SRBXApiCompat.getHeldBuilderRailName(host);
-			if (name === null)
-				NGTLog.sendChatMessage(sender, resultMessage("hold_rail_item"));
-			else {
+			if (name !== null)
 				state.railType = SRBXTransitionRules.railTypeFromName(
 					name,
 					state.railType,
 				);
-				state.designSpeed = SRBXTransitionRules.simpleSpeed(
-					state.curveRadius,
-					state.railType,
+			state.designSpeed = SRBXTransitionRules.simpleSpeed(
+				state.curveRadius,
+				state.railType,
+			);
+			if (Math.abs(state.curveRadius) < MAX_CURVE_RADIUS) {
+				state.designLength = Math.max(
+					1,
+					SRBXTransitionRules.minimumLength(
+						state.curveRadius,
+						state.designSpeed,
+						state.railType,
+					),
 				);
+				state.groundTargetY = undefined;
 			}
 		}
 	}
