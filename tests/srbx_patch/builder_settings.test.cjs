@@ -26,6 +26,7 @@ function fixture(ae = false) {
 		repeated = false,
 		applied = null;
 	const fields = [],
+		frames = [],
 		buttons = [],
 		labelColors = [],
 		labels = [],
@@ -149,7 +150,7 @@ function fixture(ae = false) {
 		SRBXParameterFormCompat: compat,
 		SRBXToolGui: {
 			panelRect() {},
-			panelBackground() {},
+			panelBackground: (...bounds) => frames.push(bounds),
 			renderPanel: (draw) => {
 				draw(screen.field_146294_l, screen.field_146295_m);
 				return true;
@@ -189,6 +190,7 @@ function fixture(ae = false) {
 		keys,
 		labels,
 		fields,
+		frames,
 		buttons,
 		labelColors,
 		sounds: () => sounds,
@@ -250,7 +252,7 @@ for (const ae of [false, true]) {
 	const screen = f.screen(),
 		click = (column, row) =>
 			screen.func_73864_a(
-				6 + column * 166 + 77,
+				84 + column * 114 + 57,
 				13 + 22 + row * 49 + (row < 3 ? 15 : 2) + 5,
 				0,
 			);
@@ -261,16 +263,27 @@ for (const ae of [false, true]) {
 		Math.floor((154 * 2) / 3),
 		"input width is two thirds",
 	);
-	assert.equal(
-		radius.x,
-		12 + 166 + Math.floor((154 - radius.w) / 2),
-		"input centered in cell",
-	);
+	assert.equal(radius.x, 84 + 114 + 6, "input centered in cell");
 	assert(
-		f.buttons.every((button) => button.w === radius.w),
-		"button width matches inputs",
+		f.buttons.every(
+			(button) =>
+				button.w ===
+				(button.id >= 9 ? Math.floor((radius.w * 2) / 3) : radius.w),
+		),
+		"only cancel/apply get an additional two-thirds reduction",
 	);
-	screen.func_73864_a(16, 55, 0);
+	for (const [id, column] of [
+		[9, 0],
+		[10, 2],
+	]) {
+		const b = f.buttons.find((button) => button.id === id);
+		assert.equal(
+			b.x + b.w / 2,
+			84 + column * 114 + 57,
+			"footer buttons centered in their columns",
+		);
+	}
+	screen.func_73864_a(70, 55, 0);
 	assert.equal(f.sounds(), 0, "old wide hit area is no longer clickable");
 	click(0, 0); // hit the native button, then return to the initial R state.
 	assert.equal(f.sounds(), 1, "one menu click sound per button press");
@@ -297,6 +310,11 @@ for (const ae of [false, true]) {
 	click(0, 2);
 	click(2, 2);
 	f.screen().func_73863_a(0, 0, 0);
+	assert.equal(
+		f.frames[f.frames.length - 1][2],
+		342,
+		"panel shrinks from 498px while keeping 102px main controls",
+	);
 	assert(f.labels.includes("曲線方向"));
 	assert(f.labels.includes("緩和曲線(入口)"));
 	assert(f.labels.includes("キャンセル"));
@@ -307,6 +325,12 @@ for (const ae of [false, true]) {
 	);
 	screen.field_146294_l = 320;
 	screen.func_73866_w_();
+	screen.func_73863_a(0, 0, 0);
+	assert.equal(
+		f.frames[f.frames.length - 1][2],
+		216,
+		"compact layout responds to small screens",
+	);
 	assert.equal(
 		f.fields[f.fields.length - 5].text,
 		"123.45",

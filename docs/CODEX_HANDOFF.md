@@ -24,7 +24,6 @@
 
 ## 作業中
 
-- 2026-12-07 ローカルCodex: 設定GUI全幅と列間余白を縮小し、キャンセル/適用だけ現ボタン幅のさらに2/3で列中央へ配置する。配置回帰/4build/開発ZIPを更新。
 
 
 
@@ -39,7 +38,7 @@
 
 ## 優先確認事項
 
-- 生成Bの基本動作はKaiz/AEで確認済み。今回の標準ボタン/音、9分割背景、グレー名称、幅2/3の配置を再確認する。異常時は`[SuperRailBuilderX settings]`を含むlatest.logと画面状態を報告する。
+- 生成Bの基本動作はKaiz/AEで確認済み。外観・音と、全幅/列間余白の縮小、キャンセル/適用だけさらに2/3幅で列中央に配置されることを再確認する。異常時は`[SuperRailBuilderX settings]`を含むlatest.logと画面状態を報告する。
 
 - 生成Bの数値メニューは実装済み。生成Aへの展開、Aの拘束条件、緩和長の設計基準は未着手。[調査](research/rail-parameter-menu.md)。
 
@@ -67,6 +66,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-07 ローカルCodex: 通常部品サイズを維持して設定GUI全幅/列間余白を縮小。キャンセル/適用のみさらに2/3幅で中央配置。4build/設定・GUI・include回帰/169ファイルZIP照合成功、実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 設定GUIを標準ボタン/クリック音と9分割背景へ更新し、名称グレー/部品幅2/3へ変更。4build/18テスト群/169ファイルZIP・296 include照合成功。外観・音の実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 生成BのGキー設定GUIとHUDを追加。全4build/18テスト群/166ファイルZIP・296 include照合成功、実機未確認。曲線種類は仮選択で正円生成を維持。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: CustomForm/共通入力画面を調査。GuiScreenにGuiTextField/GuiButtonを配置する方式を推奨し、生成A/Bへの設定入力案・compat差・線形制約を整理。実装/実機なし。[調査](research/rail-parameter-menu.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。

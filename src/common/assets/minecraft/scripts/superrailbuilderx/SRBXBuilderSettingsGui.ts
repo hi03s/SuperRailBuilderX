@@ -201,23 +201,29 @@ export class SRBXBuilderSettingsGui {
 			panelX + (c.cell % 3) * cellWidth + 6,
 			panelY + 22 + Math.floor(c.cell / 3) * rowHeight,
 		];
+		const buttonWidth = (c: Control): number =>
+			c.cell >= 9 ? Math.floor((controlWidth * 2) / 3) : controlWidth;
 		const init = (): void => {
 			read();
-			cellWidth = Math.floor(Math.min(510, screen.width - 12) / 3);
-			controlWidth = Math.floor(((cellWidth - 12) * 2) / 3);
+			const previousCellWidth = Math.floor(
+				Math.min(510, screen.width - 12) / 3,
+			);
+			// Keep the existing control size, removing the excess cell gutters.
+			controlWidth = Math.floor(((previousCellWidth - 12) * 2) / 3);
+			cellWidth = controlWidth + 12;
 			panelX = Math.floor((screen.width - cellWidth * 3) / 2);
 			panelY = Math.max(2, Math.floor((screen.height - panelHeight) / 2));
 			for (let i = 0; i < controls.length; i++) {
 				const c = controls[i];
 				const p = position(c);
-				const x =
-					p[0] + Math.floor((cellWidth - 12 - controlWidth) / 2);
+				const width = c.key ? controlWidth : buttonWidth(c);
+				const x = p[0] + Math.floor((cellWidth - 12 - width) / 2);
 				if (!c.key) {
 					c.nativeButton = SRBXParameterFormCompat.createButton(
 						i,
 						x,
 						p[1] + (c.cell < 9 ? 15 : 2),
-						controlWidth,
+						width,
 						20,
 					);
 					continue;
@@ -296,7 +302,7 @@ export class SRBXBuilderSettingsGui {
 						if (c.field) c.field.drawTextBox();
 						else {
 							const y = p[1] + (c.cell < 9 ? 15 : 2),
-								w = controlWidth,
+								w = buttonWidth(c),
 								x = p[0] + Math.floor((cellWidth - 12 - w) / 2);
 							const hover =
 								mouseX >= x &&
