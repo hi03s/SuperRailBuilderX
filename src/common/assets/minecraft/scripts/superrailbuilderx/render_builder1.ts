@@ -33,6 +33,7 @@ import { Keyboard, Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
+import { RTMApiCompat } from "@target/assets/minecraft/scripts/lib_srbxtoolkit_1_0/lib_RTMApiCompat";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import { NGTOBuilderUtilClient } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtilClient";
 import {
@@ -2063,6 +2064,65 @@ function alignZeroSlopeEndpointToGround(
 	);
 }
 
+function quickTransitionType(
+	entity: EntityVehicle,
+	state: BuilderState,
+): number {
+	const start = state.selected[0];
+	if (!start || start.kind === "free") return 1;
+	try {
+		const core = start.core
+			? SRBXApiCompat.getRailCoreAt(
+					SRBXApiCompat.getWorld(entity),
+					start.core[0],
+					start.core[1],
+					start.core[2],
+				)
+			: null;
+		if (!core) return 0;
+		const maps = SRBXApiCompat.getRailMapsForTool(core);
+		for (let i = 0; i < maps.length; i++) {
+			const map = maps[i],
+				endpoints = [map.getStartRP(), map.getEndRP()];
+			for (let end = 0; end < 2; end++) {
+				const rp = endpoints[end];
+				if (
+					!rp ||
+					SRBXMath.distance(start.position, [
+						rp.posX,
+						rp.posY,
+						rp.posZ,
+					]) > 0.001
+				)
+					continue;
+				const from = end === 0 ? 0 : 9800,
+					to = end === 0 ? 200 : 10000;
+				const delta = Math.abs(
+					SRBXMath.relativeDegrees(
+						RTMApiCompat.getRailYaw(map, 10000, to),
+						RTMApiCompat.getRailYaw(map, 10000, from),
+					),
+				);
+				const radius =
+					delta < 1e-8
+						? Infinity
+						: (map.getLength() * 0.02) / ((delta * Math.PI) / 180);
+				if (isNaN(radius) || radius <= 0) return 0;
+				return radius >= MAX_CURVE_RADIUS - 1e-6 ? 1 : 2;
+			}
+		}
+	} catch (e) {
+		logScanErrorOnce(
+			"quickTransitionType",
+			start.core ? start.core[0] : 0,
+			start.core ? start.core[1] : 0,
+			start.core ? start.core[2] : 0,
+			e,
+		);
+	}
+	return 0;
+}
+
 function handleInput(
 	host: EntityPlayer,
 	entity: EntityVehicle,
@@ -2132,6 +2192,10 @@ function handleInput(
 			state.groundTargetY = undefined;
 		}
 		if (keys.pressed("curveQuickSettings")) {
+			if (state.curveType === 0) {
+				state.curveType = quickTransitionType(entity, state);
+				if (state.curveType !== 0) state.groundTargetY = undefined;
+			}
 			const name = SRBXApiCompat.getHeldBuilderRailName(host);
 			if (name !== null)
 				state.railType = SRBXTransitionRules.railTypeFromName(

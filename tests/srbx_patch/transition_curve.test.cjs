@@ -192,7 +192,15 @@ const state = {
 		},
 	},
 };
-const api = { getHeldBuilderRailName: () => heldName };
+let maps = [],
+	railCore = {};
+const api = {
+	getHeldBuilderRailName: () => heldName,
+	getWorld: () => ({}),
+	getRailCoreAt: () => railCore,
+	getRailMapsForTool: () => maps,
+};
+const yawApi = { getRailYaw: (map, split, index) => map.yaw(index / split) };
 Object.assign(context, {
 	builderB: true,
 	crossoverBuilder: false,
@@ -204,6 +212,10 @@ Object.assign(context, {
 		downOptionKey: () => false,
 	},
 	SRBXApiCompat: api,
+	RTMApiCompat: yawApi,
+	logScanErrorOnce() {
+		throw new Error("unexpected quick transition lookup failure");
+	},
 	NGTLog: {
 		sendChatMessage() {
 			throw new Error("quick setup must be silent");
@@ -225,7 +237,8 @@ Object.assign(context, {
 	GUI_BUILDER2_ICON: 0,
 });
 for (const alias of builder.match(/RTMX_COMPAT_\w+/g) || [])
-	context[alias] = { SRBXApiCompat: api };
+	context[alias] = { SRBXApiCompat: api, RTMApiCompat: yawApi };
+vm.runInContext(fn(builder, "quickTransitionType"), context);
 vm.runInContext(fn(builder, "handleInput"), context);
 vm.runInContext(fn(builder, "renderToolGui"), context);
 const entity = {
@@ -246,6 +259,7 @@ for (const expected of [1, 2, 0]) {
 }
 pressed = "curveQuickSettings";
 context.handleInput({}, entity, 0, false, false);
+assert.equal(state.curveType, 1, "no selected start defaults to entrance");
 assert.equal(state.railType, 2);
 assert.equal(state.designSpeed, rules.simpleSpeed(500, 2));
 assert.equal(
@@ -284,6 +298,55 @@ assert.equal(state.designSpeed, 130);
 assert.equal(state.designLength, 123.45, "straight keeps its current length");
 assert.equal(state.groundTargetY, 20, "straight keeps ground alignment");
 state.curveRadius = 500;
+const point = (x) => ({ posX: x, posY: 0, posZ: 0 });
+const map = (radius) => ({
+	getStartRP: () => point(0),
+	getEndRP: () => point(100),
+	getLength: () => 100,
+	yaw: (t) =>
+		((((170 +
+			(Number.isFinite(radius)
+				? (((100 * t) / radius) * 180) / Math.PI
+				: 0) +
+			180) %
+			360) +
+			360) %
+			360) -
+		180,
+});
+for (const end of [0, 100]) {
+	state.selected = [{ kind: "rail", core: [1, 2, 3], position: [end, 0, 0] }];
+	for (const radius of [Infinity, 10001, 10000, 9999, 500, -500]) {
+		maps = [map(radius)];
+		state.curveType = 0;
+		context.handleInput({}, entity, 0, false, false);
+		assert.equal(
+			state.curveType,
+			Math.abs(radius) >= 10000 ? 1 : 2,
+			"connected radius " + radius + " at " + end,
+		);
+	}
+}
+state.selected = [{ kind: "free" }];
+state.curveType = 0;
+context.handleInput({}, entity, 0, false, false);
+assert.equal(state.curveType, 1, "free start chooses entrance");
+for (const type of [1, 2]) {
+	state.curveType = type;
+	state.selected = [{ kind: "rail", core: [1, 2, 3], position: [0, 0, 0] }];
+	maps = [map(type === 1 ? 500 : Infinity)];
+	context.handleInput({}, entity, 0, false, false);
+	assert.equal(
+		state.curveType,
+		type,
+		"explicit transition choice is preserved",
+	);
+}
+railCore = null;
+state.curveType = 0;
+context.handleInput({}, entity, 0, false, false);
+assert.equal(state.curveType, 0, "unloaded start does not guess curve type");
+state.selected = [];
 state.curveType = 1;
 state.designSpeed = 110;
 state.railType = 0;
