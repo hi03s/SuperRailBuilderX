@@ -107,6 +107,7 @@ function findHoverTarget(
 	const looking = NGTOBuilderUtilClient.getLookingPos(partialTicks);
 	if (!looking) return null;
 	const world = SRBXApiCompat.getWorld(entity);
+	const midpoint = !getState(entity).selected && keys.downOptionKey();
 	const seen: { [key: string]: boolean } = {};
 	let best: SplitTarget | null = null;
 	let bestDistance = 2.25;
@@ -207,6 +208,23 @@ function findHoverTarget(
 					Math.pow(position[2] - looking.posZ, 2);
 				if (distance >= bestDistance) continue;
 				bestDistance = distance;
+				// Choose the hovered rail before moving its candidate to the midpoint.
+				if (midpoint && splittable) {
+					const boundary = SRBXApiCompat.requiresRailBoundarySnap()
+						? SRBXRailBoundary.findMapBoundary(
+								map,
+								0.5,
+								minimumIndex / candidateSplit,
+								maximumIndex / candidateSplit,
+							)
+						: null;
+					if (SRBXApiCompat.requiresRailBoundarySnap() && !boundary)
+						continue;
+					ratio = boundary ? boundary.ratio : 0.5;
+					position = boundary
+						? boundary.position
+						: railPoint(map, 1000000, 500000);
+				}
 				best = {
 					core: SRBXApiCompat.getRailCorePos(core),
 					railKey,

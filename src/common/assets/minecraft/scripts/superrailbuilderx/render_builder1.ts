@@ -1708,6 +1708,7 @@ function handleResult(
 	}
 	state.awaitingResult = false;
 	if (result === "ok" && state.pendingAction === "create") {
+		if (builderB && !crossoverBuilder) state.curveType = 0;
 		state.lastBuiltSelection = state.selected.map(copyPoint);
 		state.lastCrossoverSource = state.crossoverSource;
 		state.lastCrossoverBase = state.crossoverBase;

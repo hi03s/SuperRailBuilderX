@@ -280,6 +280,60 @@ function getDestination(
 	const selected = getState(entity).selected;
 	const state = getState(entity);
 	state.destinationEndpoint = undefined;
+	if (selected && selected.candidates.length === 2 && keys.downOptionKey()) {
+		let nearest: SRBXVec3 = null,
+			best = Infinity;
+		for (let i = 0; i < selected.candidates.length; i++) {
+			const c = selected.candidates[i];
+			const core = SRBXApiCompat.getRailCoreAt(
+				SRBXApiCompat.getWorld(entity),
+				c.coreX,
+				c.coreY,
+				c.coreZ,
+			);
+			if (
+				!core ||
+				SRBXApiCompat.getRailPositionCandidateKey(core) !== c.railKey
+			)
+				continue;
+			const map = SRBXApiCompat.getLogicalRailMap(core);
+			if (!map) continue;
+			const split = Math.max(2, Math.ceil(map.getLength() * 2));
+			const index = map.getNearlestPoint(
+				split,
+				looking.posX,
+				looking.posZ,
+			);
+			// Refine only the nearest half-metre span rather than scanning the
+			// full rail at centimetre intervals on every preview frame.
+			let low = Math.max(0, (index - 1) / split),
+				high = Math.min(1, (index + 1) / split);
+			const at = (ratio: number): SRBXVec3 =>
+				railPoint(map, 1000000, Math.round(ratio * 1000000));
+			const aim: SRBXVec3 = [looking.posX, looking.posY, looking.posZ];
+			for (let step = 0; step < 24; step++) {
+				const a = low + (high - low) / 3,
+					b = high - (high - low) / 3;
+				if (
+					SRBXMath.distance(at(a), aim) <
+					SRBXMath.distance(at(b), aim)
+				)
+					high = b;
+				else low = a;
+			}
+			const p = at((low + high) / 2);
+			const distance = SRBXMath.distance(p, [
+				looking.posX,
+				looking.posY,
+				looking.posZ,
+			]);
+			if (distance < best) {
+				best = distance;
+				nearest = p;
+			}
+		}
+		if (nearest) return nearest;
+	}
 	if (selected && selected.candidates.length === 1) {
 		const candidates = findCandidates(entity, partialTicks);
 		let best = ENDPOINT_SNAP_RADIUS * ENDPOINT_SNAP_RADIUS;

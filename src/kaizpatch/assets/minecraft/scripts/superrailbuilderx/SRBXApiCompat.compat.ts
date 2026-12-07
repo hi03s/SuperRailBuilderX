@@ -175,7 +175,11 @@ declare const Packages: {
 
 import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXGuiGLState";
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
+import { SRBXHudOverlay } from "./SRBXHudOverlay";
 export class SRBXApiCompat {
+	static deferToolHud(draw: () => void): boolean {
+		return SRBXHudOverlay.defer(draw);
+	}
 	static getHeldBuilderRailName(player: EntityPlayer): string | null {
 		const held = player.inventory.getCurrentItem();
 		if (!held || held.getItem() !== RTMItem.itemLargeRail) return null;

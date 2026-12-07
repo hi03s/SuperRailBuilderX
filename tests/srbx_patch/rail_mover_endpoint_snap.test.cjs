@@ -13,7 +13,9 @@ let looking = { posX: 10.1, posY: 4, posZ: 0.5 },
 const selected = { railKey: "a", position: [0, 4.0625, 0.5] };
 const state = { selected: { candidates: [selected] } };
 const compat = { requiresRailBoundarySnap: () => false };
+let ctrl = false;
 const context = {
+	keys: { downOptionKey: () => ctrl },
 	NGTOBuilderUtilClient: { getLookingPos: () => looking },
 	getState: () => state,
 	getRailBaseHeightAt: () => 4.0625,
@@ -62,6 +64,41 @@ assert.deepEqual(
 	destination(),
 	[10.1, 4.0625, 0.5],
 	"Connected source endpoints move together without attachment snapping",
+);
+Object.assign(compat, {
+	getWorld: () => ({}),
+	getRailCoreAt: (_w, x) => ({ key: x === 1 ? "a" : "d" }),
+	getRailPositionCandidateKey: (c) => c.key,
+	getLogicalRailMap: (c) => ({
+		getLength: () => 20,
+		getNearlestPoint: (split, x) => Math.round((x / 20) * split),
+		getRailPos: (split, index) => [
+			c.key === "a" ? 0.8 : 2,
+			(index / split) * 20,
+		],
+		getRailHeight: () => 4.0625,
+	}),
+});
+state.selected.candidates[0].coreX = 1;
+state.selected.candidates[1].coreX = 2;
+vm.runInContext(fn("render_rail_mover", "railPoint"), context);
+ctrl = true;
+const projected = destination();
+assert(
+	Math.abs(projected[0] - 10.1) < 0.0001,
+	"Ctrl projects shared endpoint onto the nearer selected rail",
+);
+assert.deepEqual(projected.slice(1), [4.0625, 0.8]);
+assert.equal(
+	state.destinationEndpoint,
+	undefined,
+	"projection is not a new rail attachment",
+);
+ctrl = false;
+assert.deepEqual(
+	destination(),
+	[10.1, 4.0625, 0.5],
+	"releasing Ctrl restores free movement",
 );
 state.selected.candidates.pop();
 candidates = [{ ...target, position: [10.7, 4.0625, 0.5] }];

@@ -18,12 +18,11 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を速度警告カント不足0mm版へ更新（171ファイル/425841 bytes、全件dist一致、303 include参照、最新readme/protocol 3、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
-- 2026-12-07時点で全4build、19テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を生成後復帰/HUD/Ctrlスナップ改善版へ更新（172ファイル/427938 bytes、全件dist一致、304 include参照、最新readme/protocol 3、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
+- 2026-12-08時点で全4build、20テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
-- 2026-12-08 ローカルCodex: 緩和生成成功後の正円復帰、KaizのHUD前景化、線路移動のCtrlレール上スナップ、線路分割のCtrl中点スナップを実装・検証する。
 
 
 
@@ -39,6 +38,8 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- 緩和生成成功後だけ正円へ戻ること、移動で2本の接続点を選んだ後のCtrl中レール上スナップ/解除/移動/Undo、分割の未選択時Ctrl中点/右クリック確定をKaiz/AEで確認する。
+- KaizのHUDをPost(ALL)へ遅延描画する実装を追加。手持ちアイテムとの前後関係、Tabホイール、G詳細GUI、切替/再入場/リロードを実機確認する。AEの経路は維持。異常時は操作順と`[SuperRailBuilderX HUD]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出する。[設計・診断](research/gui-rendering-compatibility.md)。
 - Ctrl+Oの正円→緩和自動選択をKaiz/AEで確認する。自由点/未選択/直線接続（接続端付近10000m以上）は入口、曲線接続は出口。既選択の入口/出口は維持。左右・両端接続、速度/最短長調整と組み合わせて確認する。
 - 生成Bの詳細GUIで4行目左列「緩和曲線長／長さを調整」を確認する。画面内の速度・種類・半径から最短長が線路長へ入り、キャンセルなら破棄、適用なら反映されること、直線時は維持、512m超過時は理由表示、全ボタンが画面内へ収まることをKaiz/AEで確認する。
 
@@ -71,6 +72,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-08 ローカルCodex: 緩和生成成功後の正円復帰、Kaiz HUDの遅延描画、移動Ctrlレール上/分割Ctrl中点スナップを追加。4build/全20テスト群/172ファイルZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 設計速度の超過表示を最大カント・カント不足0mmへ変更。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: Ctrl+Oで正円選択時に起点から緩和種類を自動選択。接続端付近の半径で入口/出口を判定し、既選択は維持。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-07 ローカルCodex: 詳細GUIへ緩和長調整行を追加。GUIの現在入力で最短長を線路長欄へ反映し、直線維持/512m超過ガードを追加。4build/関連3テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

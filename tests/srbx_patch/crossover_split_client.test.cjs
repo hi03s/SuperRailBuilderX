@@ -55,6 +55,7 @@ const compat = {
 	},
 };
 const context = vm.createContext({
+	keys: { downOptionKey: () => false },
 	SRBXApiCompat: compat,
 	TileEntityLargeRailBase: Core,
 	NGTOBuilderUtilClient: { getLookingPos: () => look },

@@ -425,7 +425,18 @@ function renderSharedGui(
 	icon: ResourceLocation,
 	rows: SRBXGuiRow[],
 	overlay?: (width: number, height: number) => void,
+	deferred = false,
 ): void {
+	if (
+		!deferred &&
+		toolName !== "builder-settings" &&
+		NGTUtilClient.getMinecraft().currentScreen === null &&
+		typeof SRBXApiCompat.deferToolHud === "function" &&
+		SRBXApiCompat.deferToolHud(() =>
+			renderSharedGui(toolName, icon, rows, overlay, true),
+		)
+	)
+		return;
 	if (guiRenderingDisabled) return;
 	guiToolName = toolName;
 	// An entry error belongs to earlier world/preview rendering, not this GUI.

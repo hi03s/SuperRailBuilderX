@@ -78,6 +78,7 @@ jobs:
               run: |
                   pnpm test:builder-settings
                   pnpm test:transition-curve
+                  pnpm test:tool-refinements
                   pnpm test:rail-patch
                   pnpm test:runtime-dispatch
                   pnpm test:version-guard

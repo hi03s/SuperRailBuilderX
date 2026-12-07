@@ -1,6 +1,14 @@
 # GUIの描画Mod互換性
 
-> 2026-10-23 確認完了: 開発者から全動作の実機確認完了の報告を受領した。本資料中の過去の未確認・確認待ちと確認手順は当時の調査記録であり、現在の動作確認残件ではない。
+> 2026-10-23 確認完了: 当時の描画Mod互換性は開発者から実機確認完了の報告を受領した。以下の2026-12-08追加変更は別途実機確認待ち。
+
+## KaizPatchの手持ちアイテムがHUDに重なる問題（2026-12-08）
+
+開発者からKaizだけ手持ちアイテムがHUDの前に出るとの報告。ワールド内の車両レンダラーからHUDを描く方式では、後から描かれる手持ちアイテムより前景へ固定できないため、Kaizだけ`RenderGameOverlayEvent.Post(ALL)`のLOWEST優先度へHUD描画を遅延する。AE/他ターゲットとGuiScreen内の詳細画面は従来経路を維持する。
+
+Kaiz固有の`SRBXHudOverlay`をcompatから呼び、ForgeのListenerListへIEventListenerを1件だけ登録する。公開ListenerList APIとEventBusのbusID取得に使うリフレクションは実JARの署名を照合した。Launch.blackboardにJavaの共通キューを保持し、モデル/スクリプトごとにリスナーが増えないようにする。毎フレーム最後に要求されたHUDだけを描画し、描画後に消費する。250msを超えた要求と設定画面表示中の要求は破棄する。登録に失敗した場合は診断を出して従来経路へ戻す。SRBXPatch/Mod/JAR/参照ツールキットは変更しない。
+
+配布JSのテストで遅延実行、二重登録防止、同一フレームの最新要求だけの実行、期限切れ/画面表示時の破棄を確認済み。実機では通常HUD・Tabホイール・G設定・ツール切替/再入場/リロードと手持ちアイテムの前後関係を確認する。異常時は操作手順と`[SuperRailBuilderX HUD]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出する。登録不可は`overlay unavailable`、描画例外は`overlay draw failed`で診断する。
 
 ## Angelica 2.2.34併用時のクラッシュ（2026-10-18）
 

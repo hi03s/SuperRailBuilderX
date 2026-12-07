@@ -24,6 +24,9 @@ import { SRBXGuiGLState } from "@common/assets/minecraft/scripts/superrailbuilde
 /** AppleExtended v2.5.3 exposes logical-rail APIs and automatic section rails. */
 import { NGTUtilClient } from "jp.ngt.ngtlib.util";
 export class SRBXApiCompat {
+	static deferToolHud(draw: () => void): boolean {
+		return false;
+	}
 	static getHeldBuilderRailName(player: EntityPlayer): string | null {
 		const state = AppleExtendedRailCompat.propertyFromPlayer(player);
 		return state ? String(state.getResourceName()) : null;
