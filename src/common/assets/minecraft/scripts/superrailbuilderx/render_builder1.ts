@@ -2644,13 +2644,14 @@ function render(
 	if (right !== prevRight) dataMap.setBoolean("prevIsRightClick", right, 0);
 	if (renderer.currentMatId === 0 && pass === 0) keys.update();
 	if (!isOpenGUI && renderer.currentMatId === 0 && pass === 0) {
-		handleInput(
-			host,
-			entity,
-			partialTicks,
-			!prevRight && right,
-			!prevLeft && left,
-		);
+		if (!SRBXToolWheel.inputBlocked())
+			handleInput(
+				host,
+				entity,
+				partialTicks,
+				!prevRight && right,
+				!prevLeft && left,
+			);
 		const previewRadius =
 			displayPoints.length >= 2
 				? displayPoints[0].curveRadius === undefined

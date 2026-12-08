@@ -437,6 +437,19 @@ for (const failure of [
 		const count = tiles.length;
 		render();
 		assert.equal(tiles.length, count, "GUI stops on GL error");
+		pendingError = 1284;
+		assert.equal(
+			context.SRBXToolGui.retryRendering(),
+			false,
+			"recovery waits for a clean GL boundary",
+		);
+		assert.equal(context.guiRenderingDisabled, true);
+		assert.equal(context.SRBXToolGui.retryRendering(), true);
+		assert.equal(
+			context.guiRenderingDisabled,
+			false,
+			"fresh wheel attempt can recover without restarting the tool",
+		);
 	}
 	if (!failure || failure === "attrib-full") {
 		assert.deepStrictEqual(clockLabels, [

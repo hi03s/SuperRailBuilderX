@@ -557,6 +557,16 @@ function renderSharedGui(
 }
 
 export class SRBXToolGui {
+	/** Retry only from the wheel's release/cooldown boundary, after a clean GL check. */
+	static retryRendering(): boolean {
+		if (!guiRenderingDisabled) return true;
+		if (GL11.glGetError() !== GL11.GL_NO_ERROR) return false;
+		guiRenderingDisabled = false;
+		NGTLog.debug(
+			"[SuperRailBuilderX GUI] rendering resumed after clean release boundary",
+		);
+		return true;
+	}
 	// AE removes backslashes while expanding includes, including Unicode escapes.
 	private static text(hex: string): string {
 		return String.fromCharCode.apply(

@@ -18,12 +18,11 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`をCtrl沿線移動の線形近似版へ更新（174ファイル/436272 bytes、全件dist一致、310 include参照、最新readme/protocol 4、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`をホイール高速開閉修正版へ更新（174ファイル/437088 bytes、全件dist一致、310 include参照、最新readme/protocol 4、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
 - 2026-12-08時点で全4build、21テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
-- 2026-12-08 ローカルCodex: Tab高速操作でホイールが復帰不能になりクリック中HUDも消える症状を調査・修正し、開閉/入力状態とHUD描画の回帰・開発ZIPを更新する。
 
 
 
@@ -39,6 +38,7 @@
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- Tab高速開閉時の永続無効化/旧画面コールバック/状態残留を修正。解除待ちは全ツールで編集だけ止めHUDを継続する。Kaiz/AEでTab連打・左右クリック併用・Esc・別GUI・ツール切替後の再表示を確認する。今回の再現ログ未提出で例外発火点は未確定。再発時は環境と操作順、新版の`[SuperRailBuilderX wheel]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出。[調査・復帰処理](research/gui-rendering-compatibility.md)。
 - Ctrl沿線移動は、元の2本の経路へ近づける接線/勾配/両端アンカー調整を実装済み。通常の端点移動は従来の値保持。Kaiz/AE双方をprotocol 4へ更新し、直線/曲線・異なる半径の曲線・勾配・カント・通常/自動分割レールで0.1〜1m程度の移動とプレビュー/走行/Undo/再入場を確認する。分岐、短縮後1m未満、大きな誤差/折り返しは拒否。異常時は設定・操作順と`[SuperRailBuilderX slide]`を含む両側latest.logをlogs/へ提出。[設計](research/rail-mover-anchor-scaling.md)。
 - 緩和生成成功後だけ正円へ戻ること、移動で2本の接続点を選んだ後のCtrl中レール上スナップ/解除/移動/Undo、分割の未選択時Ctrl中点/右クリック確定をKaiz/AEで確認する。
 - KaizのHUDをPost(ALL)へ遅延描画する実装を追加。手持ちアイテムとの前後関係、Tabホイール、G詳細GUI、切替/再入場/リロードを実機確認する。AEの経路は維持。異常時は操作順と`[SuperRailBuilderX HUD]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出する。[設計・診断](research/gui-rendering-compatibility.md)。
@@ -74,6 +74,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-08 ローカルCodex: ホイール高速開閉の復帰不能経路を修正し、入力解除待ちとHUD描画を分離。100回の開閉/旧コールバック/一時失敗/復帰とHUD継続を回帰確認。4build/全21テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: Ctrl沿線移動で元経路へ近づける接線/勾配/両端アンカー調整と実RailMapプレビュー、独立再計算・両端Undo・失敗時復元を追加。4build/全21テスト群/174ファイルZIP照合成功、実機未確認。protocol 4。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 端点移動時のアンカー長保持をKaiz/AEで確認。水平弦長比と仮弧長比を数値比較し、補正案・Undo/線形維持の制限を整理。文書のみ、コード/ZIP変更なし。[検討](research/rail-mover-anchor-scaling.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 緩和生成成功後の正円復帰、Kaiz HUDの遅延描画、移動Ctrlレール上/分割Ctrl中点スナップを追加。4build/全20テスト群/172ファイルZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

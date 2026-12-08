@@ -371,7 +371,14 @@ function render(entity: EntityVehicle, pass: number, pt: number): void {
 	if (right !== previousRight) data.setBoolean("prevIsRightClick", right, 0);
 	keys.update();
 	if (!gui) {
-		input(entity, host, pt, !previousRight && right, !previousLeft && left);
+		if (!SRBXToolWheel.inputBlocked())
+			input(
+				entity,
+				host,
+				pt,
+				!previousRight && right,
+				!previousLeft && left,
+			);
 		renderToolGui(s);
 	}
 }

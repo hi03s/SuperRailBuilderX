@@ -3,6 +3,7 @@ import { NGTLog } from "jp.ngt.ngtlib.io";
 import { NGTUtilClient, MCWrapperClient } from "jp.ngt.ngtlib.util";
 import { GuiScreen } from "net.minecraft.client.gui";
 import { Keyboard, Mouse } from "org.lwjgl.input";
+import { System } from "java.lang";
 import { SRBXToolGui } from "./SRBXToolGui";
 import {
 	SRBX_TOOLS,
@@ -19,10 +20,19 @@ declare const Java: {
 };
 let wheelActive = false;
 let wheelReleased = false;
-let wheelDisabled = false;
+let wheelInputBlocked = false;
+let wheelReleasePrime = false;
+let wheelScreen: GuiScreen = null;
+let wheelCancel: () => void = null;
+let wheelRetryPending = false;
+let wheelRetryAt = 0;
 
 export class SRBXToolWheel {
+	static inputBlocked(): boolean {
+		return wheelInputBlocked;
+	}
 	static update(entity: EntityVehicle, primaryPass: boolean): boolean {
+		wheelInputBlocked = false;
 		const versionData = entity.getResourceState().getDataMap();
 		const status = SRBXVersionGuard.clientStatus(versionData);
 		const player = MCWrapperClient.getPlayer();
@@ -44,10 +54,36 @@ export class SRBXToolWheel {
 		}
 		if (primaryPass && player)
 			SRBXVersionGuard.notifyClient(versionData, player);
-		if (wheelActive) return true;
 		const mc = NGTUtilClient.getMinecraft();
 		const data = entity.getResourceState().getDataMap();
+		if (wheelActive && mc.currentScreen !== wheelScreen && wheelCancel)
+			wheelCancel();
+		if (wheelActive) {
+			wheelInputBlocked = true;
+			return true;
+		}
+		if (
+			wheelRetryPending &&
+			mc.currentScreen === null &&
+			System.currentTimeMillis() >= wheelRetryAt
+		) {
+			if (
+				typeof SRBXToolGui.retryRendering !== "function" ||
+				SRBXToolGui.retryRendering()
+			)
+				wheelRetryPending = false;
+			else wheelRetryAt = System.currentTimeMillis() + 250;
+		}
 		if (wheelReleased || data.getBoolean("srbxWheelInputBlocked")) {
+			if (!wheelReleased) {
+				wheelReleased = true;
+				wheelReleasePrime = true;
+			}
+			wheelInputBlocked = true;
+			if (wheelReleasePrime) {
+				if (primaryPass) wheelReleasePrime = false;
+				return false;
+			}
 			if (
 				Keyboard.isKeyDown(Keyboard.KEY_TAB) ||
 				Keyboard.isKeyDown(Keyboard.KEY_LEFT) ||
@@ -55,11 +91,13 @@ export class SRBXToolWheel {
 				Mouse.isButtonDown(0) ||
 				Mouse.isButtonDown(1)
 			)
-				return true;
+				return false;
 			wheelReleased = false;
+			wheelInputBlocked = false;
 			data.setBoolean("srbxWheelInputBlocked", false, 1);
 		}
-		if (wheelDisabled) return false;
+		if (wheelRetryPending || System.currentTimeMillis() < wheelRetryAt)
+			return false;
 		if (
 			!primaryPass ||
 			mc.currentScreen !== null ||
@@ -73,12 +111,26 @@ export class SRBXToolWheel {
 		let selected = current;
 		let screen: GuiScreen = null;
 		let done = false;
-		const finish = (apply: boolean): void => {
+		const closed = (): void => {
 			if (done) return;
 			done = true;
-			wheelActive = false;
-			wheelReleased = true;
-			if (apply && selected !== current && !entity.isDead) {
+			if (screen !== null && wheelScreen === screen) {
+				wheelActive = false;
+				wheelScreen = null;
+				wheelCancel = null;
+				wheelReleased = true;
+				wheelReleasePrime = true;
+				wheelInputBlocked = true;
+			}
+		};
+		const finish = (apply: boolean): void => {
+			if (done) return;
+			const visible =
+				screen !== null &&
+				wheelScreen === screen &&
+				mc.currentScreen === screen;
+			closed();
+			if (apply && visible && selected !== current && !entity.isDead) {
 				if (
 					!SRBXVersionGuard.send(data, "srbxToolSwitchRequest", {
 						target: SRBX_TOOLS[selected].model,
@@ -89,12 +141,30 @@ export class SRBXToolWheel {
 						MCWrapperClient.getPlayer(),
 					);
 			}
-			mc.displayGuiScreen(null as GuiScreen);
-			mc.setIngameFocus();
+			if (visible) {
+				try {
+					mc.displayGuiScreen(null as GuiScreen);
+					mc.setIngameFocus();
+				} catch (error) {
+					// Only detach our own screen; never clear a replacement GUI.
+					if (mc.currentScreen === screen) mc.currentScreen = null;
+					fail("close", error);
+				}
+			}
+		};
+		const fail = (phase: string, error: unknown): void => {
+			wheelRetryPending = true;
+			wheelRetryAt = System.currentTimeMillis() + 250;
+			NGTLog.debug(
+				`[SuperRailBuilderX wheel] ${phase} failed; retry after release: ${String(error)}`,
+			);
+			finish(false);
 		};
 		let oldX = -1,
 			oldY = -1;
 		const draw = (mouseX: number, mouseY: number): void => {
+			if (done || mc.currentScreen !== screen || wheelScreen !== screen)
+				return;
 			try {
 				const visible = SRBXToolGui.renderWheel(
 					selected,
@@ -114,14 +184,15 @@ export class SRBXToolWheel {
 				if (visible === false)
 					throw new Error("GUI disabled after GL error");
 			} catch (error) {
-				wheelDisabled = true;
-				NGTLog.debug(
-					`[SuperRailBuilderX wheel] draw failed: ${String(error)}`,
-				);
-				finish(false);
+				fail("draw", error);
 			}
 		};
 		const tick = (): void => {
+			if (done) return;
+			if (mc.currentScreen !== screen || wheelScreen !== screen) {
+				finish(false);
+				return;
+			}
 			const player = MCWrapperClient.getPlayer();
 			if (
 				!player ||
@@ -133,6 +204,8 @@ export class SRBXToolWheel {
 			else if (!Keyboard.isKeyDown(Keyboard.KEY_TAB)) finish(true);
 		};
 		const key = (text: string, code: number): void => {
+			if (done || mc.currentScreen !== screen || wheelScreen !== screen)
+				return;
 			if (code === Keyboard.KEY_ESCAPE) finish(false);
 			else if (code === Keyboard.KEY_LEFT)
 				selected =
@@ -145,7 +218,14 @@ export class SRBXToolWheel {
 			mouseY: number,
 			button: number,
 		): void => {
-			if (button !== 0 || done || !screen) return;
+			if (
+				button !== 0 ||
+				done ||
+				!screen ||
+				mc.currentScreen !== screen ||
+				wheelScreen !== screen
+			)
+				return;
 			selected = wheelIndex(
 				mouseX - screen.width / 2,
 				mouseY - screen.height / 2,
@@ -167,30 +247,37 @@ export class SRBXToolWheel {
 				func_73864_a: click,
 				doesGuiPauseGame: () => false,
 				func_73868_f: () => false,
-				onGuiClosed: () => {
-					wheelActive = false;
-					wheelReleased = true;
-				},
-				func_146281_b: () => {
-					wheelActive = false;
-					wheelReleased = true;
-				},
+				onGuiClosed: closed,
+				func_146281_b: closed,
 			});
-			wheelActive = true;
-			data.setBoolean("srbxWheelInputBlocked", true, 0);
 			screen = new Screen();
+			wheelScreen = screen;
+			wheelCancel = () => finish(false);
+			wheelActive = true;
+			wheelInputBlocked = true;
+			data.setBoolean("srbxWheelInputBlocked", true, 0);
 			mc.displayGuiScreen(screen);
-			Mouse.setCursorPosition(
-				Math.floor(mc.displayWidth / 2),
-				Math.floor(mc.displayHeight / 2),
-			);
+			if (mc.currentScreen !== screen) {
+				finish(false);
+				return false;
+			}
+			try {
+				Mouse.setCursorPosition(
+					Math.floor(mc.displayWidth / 2),
+					Math.floor(mc.displayHeight / 2),
+				);
+			} catch (error) {
+				NGTLog.debug(
+					`[SuperRailBuilderX wheel] cursor centering skipped: ${String(error)}`,
+				);
+			}
 		} catch (error) {
-			wheelActive = false;
-			wheelDisabled = true;
-			if (mc.currentScreen !== null) finish(false);
-			NGTLog.debug(
-				`[SuperRailBuilderX wheel] open failed: ${String(error)}`,
-			);
+			if (!wheelScreen) {
+				wheelReleased = true;
+				wheelReleasePrime = true;
+				wheelInputBlocked = true;
+			}
+			fail("open", error);
 		}
 		return true;
 	}

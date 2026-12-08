@@ -51,7 +51,7 @@ const compat = {
 	doFollowing: () => {},
 };
 Object.assign(context, {
-	SRBXToolWheel: { update: () => false },
+	SRBXToolWheel: { update: () => false, inputBlocked: () => false },
 	RTMX_COMPAT_scripts_superrailbuilderx_SRBXApiCompat_1js5ute: {
 		SRBXApiCompat: compat,
 	},
@@ -100,6 +100,20 @@ assert.deepStrictEqual(
 	["", ""],
 	"No split cursor means no lengths",
 );
+context.SRBXToolWheel.inputBlocked = () => true;
+context.Mouse.isButtonDown = () => true;
+context.handleInput = () => {
+	throw Error("mouse must not leak from closed wheel into editing");
+};
+let sampled = 0;
+context.keys.update = () => sampled++;
+drawn = null;
+context.render(entity, 0, 0);
+assert(drawn, "HUD remains visible while held mouse waits for release");
+assert.equal(sampled, 1, "input edges are consumed while editing is blocked");
+context.SRBXToolWheel.inputBlocked = () => false;
+context.Mouse.isButtonDown = () => false;
+context.handleInput = () => {};
 for (const [pass, material, open] of [
 	[1, 0, null],
 	[0, 1, null],

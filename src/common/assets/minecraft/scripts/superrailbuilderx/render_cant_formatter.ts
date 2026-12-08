@@ -572,7 +572,8 @@ function render(entity: EntityVehicle, pass: number, pt: number): void {
 	if (right !== pr) d.setBoolean("prevIsRightClick", right, 0);
 	if (renderer.currentMatId === 0 && pass === 0) keys.update();
 	if (!gui && renderer.currentMatId === 0 && pass === 0) {
-		input(host, entity, pt, !pr && right, !pl && left);
+		if (!SRBXToolWheel.inputBlocked())
+			input(host, entity, pt, !pr && right, !pl && left);
 		renderToolGui(s);
 	}
 }

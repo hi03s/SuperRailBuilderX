@@ -68,6 +68,7 @@ function setup() {
 		getResourceState: () => ({ getDataMap: () => data }),
 		field_70128_L: false,
 	};
+	let clock = 1000;
 	let focused = 0,
 		selected = -1,
 		model = "SuperRailBuilderX_builder1",
@@ -93,7 +94,7 @@ function setup() {
 		},
 	};
 	const context = vm.createContext({
-		System: { nanoTime: () => 0 },
+		System: { nanoTime: () => 0, currentTimeMillis: () => clock },
 		WeakHashMap: class extends Map {
 			put(k, v) {
 				this.set(k, v);
@@ -136,6 +137,7 @@ function setup() {
 				},
 		},
 		SRBXToolGui: {
+			retryRendering: () => true,
 			renderWheel: (value, choose) => {
 				selected = choose(400, 300);
 			},
@@ -166,6 +168,9 @@ function setup() {
 		mc,
 		compat,
 		context,
+		advance: (ms) => {
+			clock += ms;
+		},
 		open() {
 			held.add("TAB");
 			assert(context.SRBXToolWheel.update(entity, true));
@@ -246,10 +251,12 @@ assert.equal(s.mc.field_71462_r, null);
 screen.func_73864_a(200, 50, 0);
 screen.func_73876_c();
 assert.equal(s.focused(), 1, "Click and release cannot decide twice");
-assert(
+assert.equal(
 	s.context.SRBXToolWheel.update(s.entity, true),
+	false,
 	"Held TAB after click cannot reopen",
 );
+assert(s.context.SRBXToolWheel.inputBlocked());
 s = setup();
 s.compat.getToolModel = () => "SuperRailBuilderX_CantFormatter";
 screen = s.open();
@@ -292,9 +299,14 @@ for (const [width, height] of [
 s = setup();
 s.values.srbxWheelInputBlocked = true;
 s.context.Mouse.isButtonDown = () => true;
-assert(
+assert.equal(
 	s.context.SRBXToolWheel.update(s.entity, true),
+	false,
 	"New renderer waits for held mouse buttons",
+);
+assert(
+	s.context.SRBXToolWheel.inputBlocked(),
+	"mouse release fence blocks editing but keeps HUD rendering",
 );
 assert.equal(s.mc.field_71462_r, null);
 s.context.Mouse.isButtonDown = () => false;
@@ -304,8 +316,9 @@ s = setup();
 screen = s.open();
 screen.func_73869_a("", "ESC");
 assert.equal(switchTarget(s), undefined, "ESC cancels");
-assert(
+assert.equal(
 	s.context.SRBXToolWheel.update(s.entity, true),
+	false,
 	"Held TAB after cancel cannot reopen",
 );
 s.held.clear();
@@ -466,6 +479,120 @@ assert(s.context.SRBXToolSwitchServer.update(s.entity, s.player));
 assert.equal(s.model(), "SuperRailBuilderX_builder1");
 assert.equal(s.values.srbxToolSwitchRequest, "");
 assert.equal(s.values.srbxToolSwitchResult, "version_unverified");
+const releaseWheel = (s) => {
+	s.held.clear();
+	s.context.SRBXToolWheel.update(s.entity, true);
+	s.context.SRBXToolWheel.update(s.entity, true);
+};
+s = setup();
+for (let i = 0; i < 100; i++) {
+	const old = s.open();
+	old.func_73869_a("", "ESC");
+	releaseWheel(s);
+	const next = s.open();
+	old.func_73863_a(300, 160, 0);
+	old.func_73876_c();
+	old.func_73869_a("", "RIGHT");
+	old.func_73864_a(300, 160, 0);
+	old.func_146281_b();
+	assert.strictEqual(
+		s.mc.field_71462_r,
+		next,
+		"late closed-screen callbacks cannot close the replacement wheel",
+	);
+	assert.equal(
+		switchTarget(s),
+		undefined,
+		"rapid open/close must not send a stale selection",
+	);
+	next.func_73869_a("", "ESC");
+	releaseWheel(s);
+}
+s = setup();
+screen = s.open();
+const foreign = { func_146281_b() {} };
+s.mc.func_147108_a(foreign);
+screen.func_73863_a(300, 160, 0);
+screen.func_73876_c();
+screen.func_146281_b();
+assert.strictEqual(
+	s.mc.field_71462_r,
+	foreign,
+	"external GuiScreen is not closed by the wheel cleanup",
+);
+assert.equal(s.focused(), 0, "external screen retains focus");
+s.mc.field_71462_r = null;
+releaseWheel(s);
+assert(s.open());
+s = setup();
+screen = s.open();
+s.mc.field_71462_r = null;
+assert.equal(
+	s.context.SRBXToolWheel.update(s.entity, true),
+	false,
+	"lost GuiScreen clears phantom active state",
+);
+releaseWheel(s);
+assert(s.open());
+s = setup();
+screen = s.open();
+const display = s.mc.func_147108_a;
+s.mc.func_147108_a = () => {
+	throw Error("temporary close failure");
+};
+screen.func_73869_a("", "ESC");
+assert.equal(
+	s.mc.field_71462_r,
+	null,
+	"failed close detaches only the owned screen",
+);
+s.mc.func_147108_a = display;
+s.advance(300);
+releaseWheel(s);
+assert(s.open());
+s = setup();
+const extend = s.context.Java.extend;
+s.context.Java.extend = () => {
+	throw Error("temporary open failure");
+};
+assert.equal(s.open(), null);
+s.context.Java.extend = extend;
+s.advance(300);
+releaseWheel(s);
+assert(s.open(), "open failure can recover without ending tool");
+s = setup();
+s.context.Mouse.setCursorPosition = () => {
+	throw Error("cursor temporarily unavailable");
+};
+assert(s.open(), "cursor centering failure must not disable the wheel");
+s = setup();
+screen = s.open();
+const drawWheel = s.context.SRBXToolGui.renderWheel;
+let recoveries = 0;
+s.context.SRBXToolGui.retryRendering = () => {
+	recoveries++;
+	return true;
+};
+s.context.SRBXToolGui.renderWheel = () => {
+	throw Error("temporary draw failure");
+};
+screen.func_73863_a(200, 150, 0);
+assert.equal(s.mc.field_71462_r, null);
+s.context.SRBXToolWheel.update(s.entity, true);
+assert.equal(recoveries, 0, "retry is bounded by cooldown");
+s.advance(300);
+s.context.Mouse.isButtonDown = () => true;
+assert.equal(
+	s.context.SRBXToolWheel.update(s.entity, true),
+	false,
+	"recovery does not suppress the HUD",
+);
+assert.equal(recoveries, 1);
+assert(s.context.SRBXToolWheel.inputBlocked());
+s.context.Mouse.isButtonDown = () => false;
+s.context.SRBXToolGui.renderWheel = drawWheel;
+releaseWheel(s);
+assert(s.open(), "draw failure can recover without ending tool");
 console.log(
 	"Tool wheel mouse/arrows/release/cancel/input isolation and server ownership/busy/model guards passed",
 );

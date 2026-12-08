@@ -153,7 +153,7 @@ Object.assign(context, {
 	NGTUtilClient: { getMinecraft: () => ({ field_71462_r: null }) },
 	body: { render: () => {} },
 	renderer: { currentMatId: 0 },
-	SRBXToolWheel: { update: () => false },
+	SRBXToolWheel: { update: () => false, inputBlocked: () => false },
 	keys: { update: () => {} },
 	Mouse: { isButtonDown: () => false },
 	renderAt: () => {},
