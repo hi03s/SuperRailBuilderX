@@ -74,8 +74,20 @@ jobs:
             - name: Build model pack
               run: pnpm exec rtmx build
 
+            - uses: actions/cache/restore@v4
+              id: patch-deps
+              with:
+                  path: .cache/srbxpatch/*.jar
+                  key: srbx-patch-deps-${{ runner.os }}-${{ hashFiles('mod/build.py') }}
+            - name: Test dependency download recovery
+              run: python3 -m unittest discover -s tests/srbx_patch -p test_build_download.py
             - name: Build optional KaizPatchX SRBXPatch JAR
               run: python3 mod/build.py --target 1.7.10 --test
+            - uses: actions/cache/save@v4
+              if: always() && steps.patch-deps.outputs.cache-hit != 'true'
+              with:
+                  path: .cache/srbxpatch/*.jar
+                  key: ${{ steps.patch-deps.outputs.cache-primary-key }}
 
             - name: Create distribution ZIP
               shell: bash

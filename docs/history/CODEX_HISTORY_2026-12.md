@@ -1,5 +1,14 @@
 # 2026年12月の作業履歴
 
+## 2026-12-08 ローカルCodex: 中央キャンセルの連続操作とActions依存取得を修正
+
+- 開始記録`d45df79`をpush後に調査。Kaizで「変更なし」2回後に開けない報告について、中央のままTabを離す操作との回答を受領。RTM 1.7.10実JARのDataMap#setのバイトコードで、クライアントのflag=1は同期パケットだけを送りローカルmapへ書き込まないことを確認。解除時の同期falseだけでは開くときに設定したローカルtrueが残るため、flag=0で先に解除してから同期する。AEを含む共通処理へ適用し、参照ツールキットは未変更。
+- 同期書込みが即時反映されない条件で中央Tab解放→再表示を100回繰り返す回帰試験を追加。即時反映する既存mockでも100回確認。修正のローカル解除だけを除くと新試験が失敗することも確認した。中央キャンセル時は切替要求を送らず、押下解除待ち/HUD継続は維持。
+- 追加依頼のActions失敗は[run 48069661751](https://github.com/hi03s/SuperRailBuilderX/actions/runs/48069661751)を調査。SRBXの型生成/ビルド前のパッチJAR工程で、Forge 1.12.2 universal.jarのread timeoutにより停止していた。Javaソースのコンパイルエラーではない。取得を候補URLごと最大3回、60秒timeout、2/4秒待機へ変更。SHA-256検証済みの.partだけを最終名へ置換し、失敗時は.partを削除。既存キャッシュもハッシュ検証する。依存バージョン/ダイジェストとパッチ機能は未変更。
+- 通常/リリースworkflowに.cache/srbxpatch/*.jarの復元/保存を追加し、途中失敗でも取得済み分を保持。ダウンロード復旧6試験（有効cache、read timeout、途中切断、不正hash修復、全試行失敗とpartial掃除、Mavenミラー）を両workflowで実行する。
+- 検証: 全4ターゲットbuild、全21テスト群（Java8/Nashorn含む）、復旧6試験、両パッチのbuild/Java8 bytecode・behavior tests、変更TS/CJS/YAMLのPrettierと差分確認が成功。既知のpnpm genのJitPack制約は再試行せず既存の正規生成型を使用。実ゲームとGitHub上の修正後実行完了は未確認。生ログは変更/追加していない。
+- 開発ZIPを174ファイル/437271 bytesへ更新。310 include参照/全件dist一致、最新readme一致、XCF/JAR/class/TS非同梱。SHA-256 `96c5e085ece6017c4a24d401beb2444eab5eb46822cecb753c5428d721e22762`。Kaiz/AEで中央Tab解放の連続操作とHUD/再表示を確認し、再発時は操作順・時刻と新版のlatest.logをlogs/へ提出する。
+
 ## 2026-12-08 ローカルCodex: ホイール高速開閉時の復帰不能とHUD消失を修正
 
 - 開始記録`0d16956`をpush後に調査。Tab連打で表示不能が終了まで続くとの報告に対し、一度のopen/draw例外でwheelDisabledを永続設定する経路、閉じた画面のコールバックのガード不足を確認した。今回の再現ログは未提出で、例外発火点は確定していない。既存logs/は以前の調査ログのため変更しない。

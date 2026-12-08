@@ -94,6 +94,10 @@ export class SRBXToolWheel {
 				return false;
 			wheelReleased = false;
 			wheelInputBlocked = false;
+			// Kaiz/RTM client writes with SYNC_FLAG only send a packet; they
+			// do not update this DataMap until the server echo arrives. Clear
+			// our local latch first so consecutive center releases can reopen.
+			data.setBoolean("srbxWheelInputBlocked", false, 0);
 			data.setBoolean("srbxWheelInputBlocked", false, 1);
 		}
 		if (wheelRetryPending || System.currentTimeMillis() < wheelRetryAt)

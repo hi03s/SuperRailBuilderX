@@ -43,7 +43,7 @@ const switchTarget = (s) =>
 				String(s.values.srbxToolSwitchRequest).split("☆").join(","),
 			).target
 		: s.values.srbxToolSwitchRequest;
-function setup() {
+function setup(delayedBooleanSync = false) {
 	const values = {
 			hostPlayerEntityId: "7",
 			srbxServerVersion: packageVersion,
@@ -54,7 +54,10 @@ function setup() {
 		held = new Set();
 	const data = {
 		getBoolean: (key) => !!values[key],
-		setBoolean: (key, value) => (values[key] = value),
+		// RTM's client SYNC_FLAG sends a packet without changing the local map.
+		setBoolean: (key, value, flags) => {
+			if (!delayedBooleanSync || !(flags & 1)) values[key] = value;
+		},
 		getString: (key) => values[key] || "",
 		setString: (key, value) => (values[key] = value),
 	};
@@ -183,6 +186,27 @@ function setup() {
 			rider = value;
 		},
 	};
+}
+for (const delayed of [false, true]) {
+	const s = setup(delayed);
+	for (let i = 0; i < 100; i++) {
+		const screen = s.open();
+		screen.func_73863_a(200, 150, 0);
+		s.held.clear();
+		screen.func_73876_c();
+		assert.equal(s.mc.field_71462_r, null);
+		assert.equal(switchTarget(s), undefined);
+		s.context.SRBXToolWheel.update(s.entity, true);
+		s.context.SRBXToolWheel.update(s.entity, true);
+		assert.equal(
+			s.values.srbxWheelInputBlocked,
+			false,
+			"Center release clears the local latch before the server echoes it",
+		);
+		// Re-render before the next Tab press, without a network response.
+		s.context.SRBXToolWheel.update(s.entity, true);
+		assert.equal(s.context.SRBXToolWheel.inputBlocked(), false);
+	}
 }
 let s = setup();
 assert.equal(s.context.SRBX_TOOLS.length, 11);

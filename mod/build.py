@@ -2,12 +2,13 @@
 """Reproducible patch-only Java 8 JARs; no model pack or bundled dependencies."""
 import argparse
 import hashlib
+import http.client
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 import urllib.request
-import urllib.error
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,35 @@ DEPS = {
     "forge-1.7.10.jar": ("https://maven.minecraftforge.net/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar", "00d1ca02192c7efb87da95552ebf247021f1e1d642f86d0a03076314def11529"),
     "forge-1.12.2.jar": ("https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-universal.jar", "cd3fbf85d7ca744507fd6a37a41b90122d43e616a4f8962332b1b658655e8a64"),
 }
+
+def fetch_dependency(path, url, digest):
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+        return
+    candidates = [url]
+    if url.startswith("https://repo.maven.apache.org/maven2/"):
+        suffix = url.split("/maven2/", 1)[1]
+        candidates += ["https://maven.minecraftforge.net/" + suffix, "https://repo1.maven.org/maven2/" + suffix]
+    partial = path.with_suffix(path.suffix + ".part")
+    last_error = None
+    for candidate in candidates:
+        for attempt in range(3):
+            print("Downloading", path.name, "attempt", attempt + 1, flush=True)
+            try:
+                request = urllib.request.Request(candidate, headers={"User-Agent": "SRBXPatch-build/1.0"})
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    partial.write_bytes(response.read())
+                if hashlib.sha256(partial.read_bytes()).hexdigest() != digest:
+                    raise ValueError("Dependency checksum mismatch: " + path.name)
+                os.replace(partial, path)
+                return
+            except (OSError, http.client.HTTPException, ValueError) as error:
+                last_error = error
+                print("Download failed:", candidate, str(error), flush=True)
+                if attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+            finally:
+                partial.unlink(missing_ok=True)
+    raise RuntimeError("Cannot download " + path.name) from last_error
 
 def main():
     parser = argparse.ArgumentParser()
@@ -35,25 +65,7 @@ def main():
             continue
         if name == "ecj.jar" and javac:
             continue
-        path = cache / name
-        if not path.exists():
-            print("Downloading", name, flush=True)
-            candidates = [url]
-            if url.startswith("https://repo.maven.apache.org/maven2/"):
-                suffix = url.split("/maven2/", 1)[1]
-                candidates += ["https://maven.minecraftforge.net/" + suffix, "https://repo1.maven.org/maven2/" + suffix]
-            for candidate in candidates:
-                try:
-                    request = urllib.request.Request(candidate, headers={"User-Agent": "SRBXPatch-build/1.0"})
-                    with urllib.request.urlopen(request, timeout=30) as response:
-                        path.write_bytes(response.read())
-                    break
-                except (urllib.error.URLError, TimeoutError) as error:
-                    print("Download failed:", candidate, str(error), flush=True)
-            if not path.exists():
-                raise RuntimeError("Cannot download " + name)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-            raise RuntimeError("Dependency checksum mismatch: " + name)
+        fetch_dependency(cache / name, url, digest)
     for target in (("1.7.10", "1.12.2") if args.target == "all" else (args.target,)):
         build(target, args, cache, javac)
 

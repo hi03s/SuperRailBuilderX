@@ -53,8 +53,20 @@ jobs:
                   gradle_config_dir="${GRADLE_USER_HOME:-$HOME/.gradle}"
                   mkdir -p "$gradle_config_dir"
                   printf '\norg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64\n' >> "$gradle_config_dir/gradle.properties"
+            - uses: actions/cache/restore@v4
+              id: patch-deps
+              with:
+                  path: .cache/srbxpatch/*.jar
+                  key: srbx-patch-deps-${{ runner.os }}-${{ hashFiles('mod/build.py') }}
+            - name: Test dependency download recovery
+              run: python3 -m unittest discover -s tests/srbx_patch -p test_build_download.py
             - name: Build and test both patch-only JARs (Java 8 bytecode)
               run: python3 mod/build.py --test
+            - uses: actions/cache/save@v4
+              if: always() && steps.patch-deps.outputs.cache-hit != 'true'
+              with:
+                  path: .cache/srbxpatch/*.jar
+                  key: ${{ steps.patch-deps.outputs.cache-primary-key }}
             - uses: actions/cache/restore@v4
               id: generated
               with:
