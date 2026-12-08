@@ -12,7 +12,7 @@ import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const MAX_TARGETS = 256;
 const MAX_DISTANCE = 64;
 

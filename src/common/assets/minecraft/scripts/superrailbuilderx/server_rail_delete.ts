@@ -14,7 +14,7 @@ import {
 	SRBXRailDeleteTarget,
 } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXRailDeleteCompat";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 export type RailDeleteRequest = {
 	action: "apply";
 	targets: SRBXRailDeleteTarget[];
