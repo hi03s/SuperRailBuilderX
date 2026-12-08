@@ -1,6 +1,6 @@
 # 開発者とローカルCodexの引継ぎ帳
 
-最終更新: 2026-12-08（ローカルCodex、main）
+最終更新: 2026-12-09（ローカルCodex、main）
 
 ## 現在の状態
 - 生成BのGキー設定GUIはKaiz/AEの基本動作確認済み。Oで正円/近似緩和入口/出口、Ctrl+Oで手持ちモデル名による軌間・速度簡易設定を追加。最短長不足を拒否し、速度限界超過を警告。新規レールのカントは0。緩和曲線と外観/音の実機再確認待ち。[説明書](user-guide/builder2.md)・[計算基準](research/transition-curve-design.md)。
@@ -18,17 +18,17 @@
 - 両環境ともツールはパッチなしで使用可能。AEは走行補正も本体対応でパッチ不要。Kaizの自由端点走行補正には任意のSRBXPatch v1.0を使用。[任意パッチ](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。上流の既知の形状判定/描画問題は[報告資料](research/kaizpatch-crossover-and-render-errors.md)を保持し、パッチへ用途外機能は追加しない。
 - v0.4.0はGitHubで公開済みと確認。1.0.0本文は0.4.0以降の変更だけを、前回同様「追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章へ整理。[本文](../release-notes.md)。
-- 開発ZIP `SuperRailBuilderX-1.0.0.zip`を中央キャンセル連続時の入力ロック修正版へ更新（174ファイル/437271 bytes、全件dist一致、310 include参照、最新readme/protocol 4、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
+- 開発ZIP `SuperRailBuilderX-1.0.0.zip`をGUI寸法の統一/ホイール判定中心ずれ修正版へ更新（174ファイル/437669 bytes、全件dist一致、310 include参照、最新readme/protocol 4、XCF/JAR/class非同梱）。既存builder3系PNGも同梱。
 - ActionsのForge 1.12.2依存JAR読取タイムアウトに対し、検証付き再試行と通常/リリースworkflowの依存キャッシュを追加。ローカルのダウンロード復旧6試験/両パッチbuild・テスト成功。GitHub上の再実行結果は未確認。
-- 2026-12-08時点で全4build、21テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
+- 2026-12-09時点で全4build、21テスト群、Java8/Nashorn、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには以前から未変更19ファイルの警告あり。
 - docs/user-guideは10ツールの説明書だけを配置。[文書入口](README.md)。
 
 ## 作業中
 
-- 2026-12-09 ローカルCodex: SS鯖環境でホイールのマウス判定中心が右下へずれる報告を調査し、解像度/GUI倍率の座標整合を修正・検証して開発ZIPを更新する。
 - 2026-10-24 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.0.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.0.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録8cbe948。
 
 ## 優先確認事項
+- SS鯖環境のホイール中心ずれに対し、描画寸法を実GuiScreenへ統一。1366×768/1920×1080・GUI倍率0〜4・Unicode不一致20条件で中心/11方向/リサイズ後のホバーとクリック一致を検証。SS環境で中央・各方向・連続キャンセル・リサイズとG詳細GUIを実機確認する。原因Mod/実測倍率差は未確定。残る場合は解像度/GUI倍率と`[SuperRailBuilderX GUI] using screen coordinates`を含むlatest.logをlogs/へ提出。[調査](research/gui-rendering-compatibility.md)。
 - Kaizの中央「変更なし」をTab解放で連続選択する再報告に対し、DataMapの同期書込みでは手元の値が変わらない仕様を確認し、入力ロックをローカルで即時解除。遅延同期で100回の中央解放/再表示を回帰確認。Kaiz/AEで中央キャンセル連続・Tab連打・左右クリック併用・Esc・別GUI・ツール切替後の再表示/HUDを実機確認する。再発時は環境・操作順と新版の`[SuperRailBuilderX wheel]`/`[SuperRailBuilderX GUI]`を含むlatest.logをlogs/へ提出。[調査・復帰処理](research/gui-rendering-compatibility.md)。
 - Ctrl沿線移動は、元の2本の経路へ近づける接線/勾配/両端アンカー調整を実装済み。通常の端点移動は従来の値保持。Kaiz/AE双方をprotocol 4へ更新し、直線/曲線・異なる半径の曲線・勾配・カント・通常/自動分割レールで0.1〜1m程度の移動とプレビュー/走行/Undo/再入場を確認する。分岐、短縮後1m未満、大きな誤差/折り返しは拒否。異常時は設定・操作順と`[SuperRailBuilderX slide]`を含む両側latest.logをlogs/へ提出。[設計](research/rail-mover-anchor-scaling.md)。
 - 緩和生成成功後だけ正円へ戻ること、移動で2本の接続点を選んだ後のCtrl中レール上スナップ/解除/移動/Undo、分割の未選択時Ctrl中点/右クリック確定をKaiz/AEで確認する。
@@ -65,6 +65,7 @@
 - 撤去ツールとrail_delete系PNG3枚を同じコミットへ含める。既存button_template.xcf変更は自動承認レビューによりコミット対象から除外し、作業ツリーに保持。XCFは開発ZIPへ含めない。gui_base.xcfも保持。
 
 ## 直近の完了
+- 2026-12-09 ローカルCodex: ホイールの描画と入力でGUI寸法を統一し、解像度/Unicode/GUI倍率による中心ずれを修正。4build/全21テスト群/20条件の座標回帰/ZIP照合成功、SS環境の実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: 中央キャンセル連続後の入力ロックをローカル即時解除で修正し、ActionsのForge取得タイムアウトへ再試行/検証付き保存/キャッシュを追加。4build/全21テスト群/復旧6試験/両パッチbuild・テスト/ZIP照合成功。実機・GitHub再実行結果は未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: ホイール高速開閉の復帰不能経路を修正し、入力解除待ちとHUD描画を分離。100回の開閉/旧コールバック/一時失敗/復帰とHUD継続を回帰確認。4build/全21テスト群/ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-08 ローカルCodex: Ctrl沿線移動で元経路へ近づける接線/勾配/両端アンカー調整と実RailMapプレビュー、独立再計算・両端Undo・失敗時復元を追加。4build/全21テスト群/174ファイルZIP照合成功、実機未確認。protocol 4。[12月履歴](history/CODEX_HISTORY_2026-12.md)。

@@ -43,7 +43,17 @@ const switchTarget = (s) =>
 				String(s.values.srbxToolSwitchRequest).split("☆").join(","),
 			).target
 		: s.values.srbxToolSwitchRequest;
-function setup(delayedBooleanSync = false) {
+function setup(delayedBooleanSync = false, viewport = {}) {
+	viewport = {
+		width: 400,
+		height: 300,
+		displayWidth: 800,
+		displayHeight: 600,
+		guiScale: 2,
+		fontUnicode: false,
+		...viewport,
+	};
+	const diagnostics = [];
 	const values = {
 			hostPlayerEntityId: "7",
 			srbxServerVersion: packageVersion,
@@ -78,8 +88,10 @@ function setup(delayedBooleanSync = false) {
 		rider = player;
 	const mc = {
 		field_71462_r: null,
-		field_71443_c: 800,
-		field_71440_d: 600,
+		field_71443_c: viewport.displayWidth,
+		field_71440_d: viewport.displayHeight,
+		field_71474_y: { field_74335_Z: viewport.guiScale },
+		field_71466_p: { func_82883_a: () => viewport.fontUnicode },
 		func_147108_a(screen) {
 			if (this.field_71462_r) this.field_71462_r.func_146281_b();
 			this.field_71462_r = screen;
@@ -115,7 +127,10 @@ function setup(delayedBooleanSync = false) {
 		Mouse: { isButtonDown: () => false, setCursorPosition: () => {} },
 		NGTUtilClient: { getMinecraft: () => mc },
 		MCWrapperClient: { getPlayer: () => player },
-		NGTLog: { debug: () => {}, sendChatMessage: () => {} },
+		NGTLog: {
+			debug: (s) => diagnostics.push(s),
+			sendChatMessage: () => {},
+		},
 		NGTOBuilderUtil: {
 			sendJsonData: (d, k, r) =>
 				d.setString(k, JSON.stringify(r).split(",").join("☆"), 1),
@@ -134,20 +149,30 @@ function setup(delayedBooleanSync = false) {
 		Java: {
 			extend: (type, overrides) =>
 				function () {
-					this.field_146294_l = 400;
-					this.field_146295_m = 300;
+					this.field_146294_l = viewport.width;
+					this.field_146295_m = viewport.height;
 					Object.assign(this, overrides);
 				},
 		},
 		SRBXToolGui: {
 			retryRendering: () => true,
 			renderWheel: (value, choose) => {
-				selected = choose(400, 300);
+				selected = choose(...context.getScaledGuiSize(mc));
 			},
 		},
 		[alias]: { SRBXApiCompat: compat },
 	});
 	vm.runInContext(catalog, context);
+	const guiSizeSource = read("SRBXToolGui");
+	const guiSizeStart = guiSizeSource.indexOf("function getScaledGuiSize(");
+	vm.runInContext(
+		"var guiSizeDiagnosticKey = '';" +
+			guiSizeSource.slice(
+				guiSizeStart,
+				guiSizeSource.indexOf("\n}", guiSizeStart) + 2,
+			),
+		context,
+	);
 	vm.runInContext(
 		read("SRBXVersionGuard").replace(
 			/^var \w+ = Packages\.[^;]+;\r?\n/gm,
@@ -164,6 +189,7 @@ function setup(delayedBooleanSync = false) {
 	);
 	return {
 		values,
+		diagnostics,
 		held,
 		data,
 		entity,
@@ -186,6 +212,81 @@ function setup(delayedBooleanSync = false) {
 			rider = value;
 		},
 	};
+}
+// GUI scale and FontRenderer's Unicode flag need not agree (custom fonts/mods).
+// Both hover and click must use the exact space in which GuiScreen draws.
+for (const [displayWidth, displayHeight] of [
+	[1366, 768],
+	[1920, 1080],
+]) {
+	for (const guiScale of [0, 1, 2, 3, 4]) {
+		for (const unicode of [false, true]) {
+			let scale = 1;
+			while (
+				scale < (guiScale || 1000) &&
+				displayWidth / (scale + 1) >= 320 &&
+				displayHeight / (scale + 1) >= 240
+			)
+				scale++;
+			if (unicode && scale > 1 && scale % 2) scale--;
+			const width = Math.ceil(displayWidth / scale),
+				height = Math.ceil(displayHeight / scale);
+			const s = setup(false, {
+				displayWidth,
+				displayHeight,
+				guiScale,
+				width,
+				height,
+				fontUnicode: !unicode,
+			});
+			const screen = s.open(),
+				cx = width / 2,
+				cy = height / 2;
+			screen.func_73863_a(cx, cy, 0);
+			assert.equal(
+				s.selected(),
+				0,
+				"Physical center stays neutral with mismatched font scale",
+			);
+			assert.deepEqual(Array.from(s.context.getScaledGuiSize(s.mc)), [
+				width,
+				height,
+			]);
+			const radius = s.context.wheelLayout(width, height).label;
+			for (let i = 0; i < s.context.SRBX_TOOLS.length; i++) {
+				const angle = (i * Math.PI * 2) / s.context.SRBX_TOOLS.length;
+				screen.func_73863_a(
+					cx + Math.sin(angle) * radius,
+					cy - Math.cos(angle) * radius,
+					0,
+				);
+				assert.equal(s.selected(), i, "Hover matches the drawn sector");
+			}
+			const before = s.diagnostics.length;
+			s.context.getScaledGuiSize(s.mc);
+			assert.equal(
+				s.diagnostics.length,
+				before,
+				"Sizing diagnostic is not repeated each frame",
+			);
+			// Resize while open. Vanilla updates screen dimensions and input coordinates.
+			screen.field_146294_l = width + 20;
+			screen.field_146295_m = height + 10;
+			screen.func_73863_a(cx + 10, cy + 5, 0);
+			assert.equal(s.selected(), 0, "Resize keeps the center neutral");
+			const angle = (3 * Math.PI * 2) / s.context.SRBX_TOOLS.length;
+			const x = cx + 10 + Math.sin(angle) * radius;
+			const y = cy + 5 - Math.cos(angle) * radius;
+			screen.func_73863_a(x, y, 0);
+			assert.equal(s.selected(), 3);
+			screen.func_73864_a(x, y, 0);
+			assert.equal(
+				switchTarget(s),
+				s.context.SRBX_TOOLS[3].model,
+				"Click applies the same sector as hover after resize",
+			);
+		}
+	}
 }
 for (const delayed of [false, true]) {
 	const s = setup(delayed);

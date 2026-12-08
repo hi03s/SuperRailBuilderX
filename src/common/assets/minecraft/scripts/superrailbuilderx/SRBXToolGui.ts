@@ -127,6 +127,7 @@ function saveGuiMatrix(matrix: number, buffer: java.nio.FloatBuffer): void {
 }
 
 let guiToolName = "";
+let guiSizeDiagnosticKey = "";
 
 function getScaledGuiSize(mc: Minecraft): [number, number] {
 	let scale = 1;
@@ -140,6 +141,24 @@ function getScaledGuiSize(mc: Minecraft): [number, number] {
 		scale++;
 	if (mc.fontRenderer.getUnicodeFlag() && scale % 2 !== 0 && scale !== 1)
 		scale--;
+	// GuiScreen mouse coordinates and vanilla controls already use these
+	// dimensions, including Unicode scaling and any mod-adjusted GUI scale.
+	// Recomputing them from the font renderer can choose a different scale.
+	const screen = mc.currentScreen;
+	if (screen && screen.width > 0 && screen.height > 0) {
+		const legacyWidth = Math.ceil(mc.displayWidth / scale);
+		const legacyHeight = Math.ceil(mc.displayHeight / scale);
+		if (screen.width !== legacyWidth || screen.height !== legacyHeight) {
+			const key = `${mc.displayWidth}x${mc.displayHeight}:${screen.width}x${screen.height}:${scale}`;
+			if (key !== guiSizeDiagnosticKey) {
+				guiSizeDiagnosticKey = key;
+				NGTLog.debug(
+					`[SuperRailBuilderX GUI] using screen coordinates: display=${mc.displayWidth}x${mc.displayHeight}, screen=${screen.width}x${screen.height}, computed=${legacyWidth}x${legacyHeight}, guiScale=${mc.gameSettings.guiScale}, fontUnicode=${mc.fontRenderer.getUnicodeFlag()}`,
+				);
+			}
+		}
+		return [screen.width, screen.height];
+	}
 	return [
 		Math.ceil(mc.displayWidth / scale),
 		Math.ceil(mc.displayHeight / scale),
