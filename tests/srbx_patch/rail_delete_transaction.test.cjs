@@ -17,6 +17,25 @@ vm.runInNewContext(
 	{ exports: exportsObject },
 );
 const Delete = exportsObject.SRBXRailDelete;
+{
+	const points = [point(0), point(12), point(20, 4)];
+	const signature = Delete.definitionSignature(points, 2, 0);
+	assert(signature);
+	points[2].anchorPitch = 1;
+	assert.notEqual(
+		Delete.definitionSignature(points, 2, 0),
+		signature,
+		"Unselected branch definition changes invalidate selection",
+	);
+	assert.notEqual(
+		Delete.definitionSignature(points, 2, 0),
+		Delete.definitionSignature(points, 2, 1),
+		"Route index remains part of identity",
+	);
+	assert.equal(Delete.definitionSignature(points, 2, 2), "");
+	points[0].posX = NaN;
+	assert.equal(Delete.definitionSignature(points, 2, 0), "");
+}
 function point(x, z = 0) {
 	return {
 		blockX: Math.floor(x),
@@ -197,6 +216,7 @@ for (const reason of ["rail_occupied", "path_unloaded"]) {
 {
 	const f = fixture(),
 		t = f.target(f.a);
+	t.diagnostic = "untrusted\n" + "x".repeat(3000);
 	f.a.maps[1].getEndRP().cantEdge++;
 	assert.equal(
 		Delete.run([t], player, f.api).status,
@@ -205,6 +225,9 @@ for (const reason of ["rail_occupied", "path_unloaded"]) {
 	);
 	assert(f.calls.every((x) => x.startsWith("log:")));
 	assert(f.calls.some((x) => x.includes("stage=signature")));
+	const trace = f.calls.find((x) => x.includes("client snapshot:"));
+	assert(trace.length < 1900);
+	assert(!trace.includes("\n"));
 }
 {
 	const f = fixture(),

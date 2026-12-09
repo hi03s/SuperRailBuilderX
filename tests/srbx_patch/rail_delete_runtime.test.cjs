@@ -15,6 +15,12 @@ class Base {
 	}
 }
 class Compound {
+	func_74771_c(key) {
+		return Number(this.entries.get(key)?.value || 0);
+	}
+	func_74760_g(key) {
+		return this.func_74771_c(key);
+	}
 	constructor(entries = []) {
 		this.entries = new Map(entries);
 	}
@@ -99,6 +105,33 @@ const start = rp(0),
 		getRailHeight: () => 0,
 	};
 const core = new Base();
+core.getClass = () => ({ getName: () => "test.Core" });
+Object.assign(start, {
+	direction: 2,
+	anchorYaw: 81.9085693359375,
+	anchorPitch: 1.153564453125,
+	anchorLengthHorizontal: 16.502525329589844,
+	anchorLengthVertical: 16.502525329589844,
+	cantEdge: 2,
+});
+const originalYaw = start.anchorYaw;
+for (const point of [start, end]) {
+	point.getClass = () => ({ getName: () => "test.RailPosition" });
+	point.writeToNBT = () =>
+		new Compound(
+			Object.entries({
+				Direction: point.direction,
+				SwitchType: point.switchType,
+				A_Direction: point.anchorYaw,
+				A_Pitch: point.anchorPitch,
+				A_Length: point.anchorLengthHorizontal,
+				A_LenV: point.anchorLengthVertical,
+				C_Edge: point.cantEdge,
+				C_Center: point.cantCenter,
+				C_Random: point.cantRandom,
+			}).map(([k, v]) => [k, new Scalar(v, 5)]),
+		);
+}
 const propertyEntries = [
 	["RailModel", new Scalar("test")],
 	["BlockHeight", new Scalar(0, 5)],
@@ -123,6 +156,7 @@ const player = {
 	field_70161_v: 0,
 };
 const api = {
+	getEditableRailPositions: () => [start, end],
 	getRailMapsForTool: (c) => {
 		assert.equal(c, core);
 		calls.push("maps");
@@ -152,7 +186,14 @@ context.Packages = {
 	net: { minecraft: { nbt: { NBTTagCompound: Compound, NBTTagList: List } } },
 };
 context.Packages.jp = {
-	ngt: { rtm: { rail: { TileEntityLargeRailBase: Base } } },
+	ngt: {
+		rtm: {
+			rail: {
+				TileEntityLargeRailBase: Base,
+				TileEntityLargeRailSwitchCore: class extends Base {},
+			},
+		},
+	},
 };
 context.Packages.jp.ngt.ngtlib = {
 	io: { NGTLog: { debug: (s) => logs.push(s) } },
@@ -196,7 +237,32 @@ assert.notEqual(
 	signature,
 	"Actual anchor change remains detectable",
 );
-start.anchorYaw = 0;
+start.anchorYaw = originalYaw;
+// Reproduce the server log: coordinates agree but temporary map endpoints
+// expose zeroed direction/anchors/cant. Persisted core positions remain valid.
+const zeroed = (point) => ({
+	...point,
+	direction: 0,
+	switchType: 0,
+	anchorYaw: 0,
+	anchorPitch: 0,
+	anchorLengthHorizontal: 0,
+	anchorLengthVertical: 0,
+	cantEdge: 0,
+	cantCenter: 0,
+	cantRandom: 0,
+});
+map.getStartRP = () => zeroed(start);
+map.getEndRP = () => zeroed(end);
+assert.equal(
+	deletion.getSignature(core, 0, api),
+	signature,
+	"Temporary zeroed RailMap metadata does not replace the stored rail definition",
+);
+const diagnostic = JSON.parse(deletion.getDiagnostic(core, 0, api));
+assert.equal(diagnostic.fields[2], originalYaw);
+assert.equal(diagnostic.mapFields[2], 0);
+assert.equal(diagnostic.nbtFields[2], originalYaw);
 const result = deletion.deleteRails(
 	world,
 	[{ core: [0, 0, 0], railKey: "core:0,0,0", mapIndex: 0, signature }],
@@ -266,12 +332,48 @@ for (const target of ["kaizpatch", "appleextended"]) {
 			(n) => n.startsWith("SRBXRailDeleteCompat.") && n.endsWith(".js"),
 		);
 	const built = fs.readFileSync(targetDir + name, "utf8");
-	if (target === "appleextended") vm.runInContext(built, context);
+	if (target === "appleextended") {
+		context.AppleExtendedRailCompat = {
+			getLogicalPositions: () => [start, end],
+		};
+		vm.runInContext(built, context);
+	}
 	const modules = context.RTMX_COMPAT_TARGETS[target];
 	const moduleName = Object.keys(modules).find((k) =>
 		k.includes("SRBXRailDeleteCompat"),
 	);
 	const compat = modules[moduleName].SRBXRailDeleteCompat;
+	const switchCore =
+		new context.Packages.jp.ngt.rtm.rail.TileEntityLargeRailSwitchCore();
+	Object.assign(switchCore, {
+		subRails: core.subRails,
+		getProperty: core.getProperty,
+		getSignal: core.getSignal,
+		getResourceState: () => ({ writeToNBT: () => new Compound() }),
+	});
+	const branch = {
+		...map,
+		getStartRP: () => zeroed(start),
+		getEndRP: () => ({ ...end, posZ: 8 }),
+	};
+	let routeMaps = [map, branch];
+	switchCore.getAllRailMaps = () => routeMaps;
+	const sourceSignature = compat.getSignature(switchCore, 0, api);
+	routeMaps = [branch, map];
+	assert.notEqual(
+		compat.getSignature(switchCore, 0, api),
+		sourceSignature,
+		"Route reordering invalidates the selected switch side",
+	);
+
+	if (target === "appleextended") {
+		core.getResourceState = () => ({ writeToNBT: () => new Compound() });
+		const stable = compat.getSignature(core, 0);
+		assert(stable.startsWith("rp2:"), "AE stored definition");
+		start.anchorYaw += 1;
+		assert.notEqual(compat.getSignature(core, 0), stable);
+		start.anchorYaw -= 1;
+	}
 	const a = new Compound([
 		["RailModel", new Scalar("same")],
 		["Height", new Scalar(1, 5)],

@@ -11,6 +11,9 @@ export {
 	SRBXRailDeleteResult,
 } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 export class SRBXRailDeleteCompat {
+	static getDiagnostic(): string {
+		return "unsupported_target";
+	}
 	static getMaps(_core: TileEntityLargeRailCore): RailMap[] {
 		return [];
 	}

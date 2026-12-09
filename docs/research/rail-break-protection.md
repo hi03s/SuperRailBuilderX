@@ -28,7 +28,7 @@
 | protection_ms | 新規/変更/削除コアの保護反映・同期 |
 | before/after、serialized_before/after | 物理コア数とNBT処理回数（事後は試行数） |
 
-開発者が両クライアントとサーバーを同じprotocol 5の診断版へ更新し、100m直線を1回生成して、操作時刻と上記performance行、前後のbuilder1/遅延警告を含むサーバーlatest.logをlogs/SS鯖/へ提出する。既存候補protocol 4と診断版protocol 5は混在不可。snapshot_ms/compare_msが大きければ影響範囲の取得/軽量スナップショット化、protection_msなら保護保存/同期、action_msなら生成内の工程、total_msが小さいのにtickが長ければ他のワールド処理を次の調査対象とする。稼働サーバーへ自動導入は行わない。
+開発者が両クライアントとサーバーを同じ最新診断版へ更新し、100m直線を1回生成して、操作時刻と上記performance行、前後のbuilder1/遅延警告を含むサーバーlatest.logをlogs/SS鯖/へ提出する。既存候補protocol 4と最新診断版protocol 6は混在不可。snapshot_ms/compare_msが大きければ影響範囲の取得/軽量スナップショット化、protection_msなら保護保存/同期、action_msなら生成内の工程、total_msが小さいのにtickが長ければ他のワールド処理を次の調査対象とする。稼働サーバーへ自動導入は行わない。
 
 ## 実装方針の確定（2026-12-06）
 

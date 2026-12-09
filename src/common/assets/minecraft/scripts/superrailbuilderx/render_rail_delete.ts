@@ -176,13 +176,41 @@ function selectedMap(
 		return null;
 	}
 }
+function selectionDiagnostic(
+	entity: EntityVehicle,
+	target: SRBXRailDeleteTarget,
+): string {
+	try {
+		const tile = SRBXApiCompat.getTileEntity(
+			SRBXApiCompat.getWorld(entity),
+			target.core[0],
+			target.core[1],
+			target.core[2],
+		);
+		const core =
+			tile instanceof TileEntityLargeRailBase ? tile.getRailCore() : null;
+		return core
+			? SRBXRailDeleteCompat.getDiagnostic(
+					core,
+					target.mapIndex,
+					SRBXApiCompat,
+				)
+			: "missing_core";
+	} catch (error) {
+		return "diagnostic_error:" + String(error).slice(0, 200);
+	}
+}
 function send(entity: EntityVehicle, s: State): void {
 	const d = entity.getResourceState().getDataMap();
-	const targets: SRBXRailDeleteTarget[] = s.selected.map((target) => ({
+	const targets: SRBXRailDeleteTarget[] = s.selected.map((target, index) => ({
 		core: target.core,
 		railKey: target.railKey,
 		mapIndex: target.mapIndex,
 		signature: target.signature,
+		diagnostic:
+			index === 0
+				? target.diagnostic || selectionDiagnostic(entity, target)
+				: undefined,
 	}));
 	if (
 		!SRBXVersionGuard.send(d, "railDeleteRequest", {
@@ -285,7 +313,10 @@ function input(
 			for (let i = 0; i < s.selected.length; i++)
 				if (selectionKey(s.selected[i]) === key) found = i;
 			if (found >= 0) s.selected.splice(found, 1);
-			else s.selected.push(target);
+			else {
+				target.diagnostic = selectionDiagnostic(entity, target);
+				s.selected.push(target);
+			}
 		}
 	}
 	if (keys.pressed("apply") && s.selected.length > 0) send(entity, s);

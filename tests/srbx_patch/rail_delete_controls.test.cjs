@@ -56,6 +56,7 @@ const compat = {
 	removeRailClientGhost: (_, pos, key) => removed.push(key),
 };
 const deletion = {
+	getDiagnostic: () => "selection-trace",
 	getMaps: () => {
 		getMapCalls++;
 		return maps;
@@ -100,6 +101,7 @@ for (const name of [
 	"findSelectedMap",
 	"candidate",
 	"selectedMap",
+	"selectionDiagnostic",
 	"send",
 	"result",
 	"input",

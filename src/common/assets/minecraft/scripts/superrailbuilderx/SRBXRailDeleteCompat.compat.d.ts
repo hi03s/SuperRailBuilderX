@@ -6,6 +6,11 @@ import { EntityPlayer } from "net.minecraft.entity.player";
 import { SRBXRailDeleteTarget, SRBXRailDeleteResult } from "./SRBXRailDelete";
 export { SRBXRailDeleteTarget, SRBXRailDeleteResult } from "./SRBXRailDelete";
 export declare class SRBXRailDeleteCompat {
+	static getDiagnostic(
+		core: TileEntityLargeRailCore,
+		index: number,
+		api: SRBXRailDeleteApi,
+	): string;
 	static getMaps(
 		core: TileEntityLargeRailCore,
 		api: SRBXRailDeleteApi,

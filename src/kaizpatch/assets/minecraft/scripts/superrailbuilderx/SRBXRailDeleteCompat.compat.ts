@@ -1,8 +1,9 @@
 import {
 	TileEntityLargeRailBase,
 	TileEntityLargeRailCore,
+	TileEntityLargeRailSwitchCore,
 } from "jp.ngt.rtm.rail";
-import { RailMap } from "jp.ngt.rtm.rail.util";
+import { RailMap, RailPosition } from "jp.ngt.rtm.rail.util";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { World } from "net.minecraft.world";
 import { NGTLog } from "jp.ngt.ngtlib.io";
@@ -19,6 +20,66 @@ export {
 } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXRailDeleteApi } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 export class SRBXRailDeleteCompat {
+	static getDiagnostic(
+		core: TileEntityLargeRailCore,
+		index: number,
+		api: SRBXRailDeleteApi,
+	): string {
+		try {
+			const positions = api.getEditableRailPositions(
+				core,
+			) as JavaObjectArray<RailPosition>;
+			if (!positions || !positions.length) return "missing_positions";
+			const rp = positions[0],
+				nbt = rp.writeToNBT();
+			const values = (p: RailPosition): number[] => [
+				p.direction,
+				p.switchType,
+				p.anchorYaw,
+				p.anchorPitch,
+				p.anchorLengthHorizontal,
+				p.anchorLengthVertical,
+				p.cantEdge,
+				p.cantCenter,
+				p.cantRandom,
+			];
+			const fields = values(rp),
+				definition = SRBXRailDelete.definitionSignature(
+					positions,
+					1,
+					0,
+				).slice(0, 320);
+			const map = this.getMaps(core, api)[index];
+			const clazz = (o: unknown) =>
+				String(
+					(o as { getClass(): java.lang.Class<unknown> })
+						.getClass()
+						.getName(),
+				);
+			return JSON.stringify({
+				format: "core-rp2",
+				coreClass: clazz(core),
+				rpClass: clazz(rp),
+				fields,
+				mapFields: map ? values(map.getStartRP()) : [],
+				nbtFields: [
+					nbt.getByte("Direction"),
+					nbt.getByte("SwitchType"),
+					nbt.getFloat("A_Direction"),
+					nbt.getFloat("A_Pitch"),
+					nbt.getFloat("A_Length"),
+					nbt.getFloat("A_LenV"),
+					nbt.getFloat("C_Edge"),
+					nbt.getFloat("C_Center"),
+					nbt.getFloat("C_Random"),
+				],
+				definition,
+			}).slice(0, 1200);
+		} catch (error) {
+			return "diagnostic_error:" + String(error).slice(0, 200);
+		}
+	}
+
 	/** NBT compound iteration/toString order is not a network contract. */
 	private static nbtSignature(tag: NBTBase): string {
 		if (tag instanceof NBTTagCompound) {
@@ -60,10 +121,33 @@ export class SRBXRailDeleteCompat {
 		index: number,
 		api: SRBXRailDeleteApi,
 	): string {
-		const geometry = SRBXRailDelete.signature(
-			this.describe(core, api),
+		const positions = api.getEditableRailPositions(
+			core,
+		) as JavaObjectArray<RailPosition>;
+		const isSwitch = core instanceof TileEntityLargeRailSwitchCore;
+		const maps = isSwitch ? core.getAllRailMaps() : null;
+		const count = isSwitch ? (maps ? maps.length : 0) : 1;
+		let geometry = SRBXRailDelete.definitionSignature(
+			positions,
+			count,
 			index,
 		);
+		if (geometry && maps) {
+			const route: number[] = [];
+			for (let i = 0; i < maps.length; i++)
+				for (const p of [maps[i].getStartRP(), maps[i].getEndRP()])
+					route.push(
+						p.blockX,
+						p.blockY,
+						p.blockZ,
+						p.posX,
+						p.posY,
+						p.posZ,
+					);
+			if (route.some((n) => !isFinite(n))) return "";
+			geometry += "|route:" + route.join(",");
+		}
+
 		if (!geometry) return "";
 		const nbt = new NBTTagCompound();
 		core.getProperty().writeToNBT(nbt);

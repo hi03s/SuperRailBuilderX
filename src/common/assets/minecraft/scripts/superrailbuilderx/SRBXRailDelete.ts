@@ -1,7 +1,28 @@
+export type SRBXRailDeletePosition = {
+	blockX: number;
+	blockY: number;
+	blockZ: number;
+	posX: number;
+	posY: number;
+	posZ: number;
+	direction: number;
+	switchType: number;
+	anchorYaw: number;
+	anchorPitch: number;
+	anchorLengthHorizontal: number;
+	anchorLengthVertical: number;
+	cantEdge: number;
+	cantCenter: number;
+	cantRandom: number;
+};
 /** Inject the common dispatcher; target compat exports are scoped, not globals. */
 export type SRBXRailDeleteApi = {
 	getRailMapsForTool(core: any): any[];
 	getRailPositionCandidateKey(core: any): string;
+	getEditableRailPositions(core: any): {
+		length: number;
+		[index: number]: unknown;
+	};
 	getRailCorePos(core: any): [number, number, number];
 	validateRailDeleteCore(world: any, core: any): string;
 	captureRailDelete(core: any, selected: number[]): any;
@@ -28,6 +49,7 @@ export type SRBXRailDeleteTarget = {
 	railKey: string;
 	mapIndex: number;
 	signature: string;
+	diagnostic?: string;
 };
 export type SRBXRailDeleteRef = {
 	core: [number, number, number];
@@ -54,6 +76,50 @@ export type SRBXRailDeleteAdapter = {
 
 /** Shared, server-side transaction; adapters own every version-specific API. */
 export class SRBXRailDelete {
+	/** Persisted definition, independent of temporary/cached RailMap endpoints. */
+	static definitionSignature(
+		positions: { length: number; [index: number]: SRBXRailDeletePosition },
+		mapCount: number,
+		index: number,
+	): string {
+		if (
+			!positions ||
+			positions.length < 2 ||
+			positions.length > 16 ||
+			!isFinite(mapCount) ||
+			mapCount !== Math.floor(mapCount) ||
+			mapCount < 1 ||
+			index !== Math.floor(index) ||
+			index < 0 ||
+			index >= mapCount
+		)
+			return "";
+		const values: number[] = [mapCount, index, positions.length];
+		for (let i = 0; i < positions.length; i++) {
+			const rp = positions[i];
+			if (!rp) return "";
+			values.push(
+				rp.blockX,
+				rp.blockY,
+				rp.blockZ,
+				rp.posX,
+				rp.posY,
+				rp.posZ,
+				rp.direction,
+				rp.switchType,
+				rp.anchorYaw,
+				rp.anchorPitch,
+				rp.anchorLengthHorizontal,
+				rp.anchorLengthVertical,
+				rp.cantEdge,
+				rp.cantCenter,
+				rp.cantRandom,
+			);
+		}
+		if (values.some((v) => typeof v !== "number" || !isFinite(v)))
+			return "";
+		return "rp2:" + values.join(",");
+	}
 	static signature(maps: SRBXRailDeleteMap[], index: number): string {
 		if (index !== Math.floor(index) || index < 0 || index >= maps.length)
 			return "";
@@ -197,6 +263,13 @@ export class SRBXRailDelete {
 					api.log(
 						`preflight mismatch: stage=signature, core=${target.core.join(",")}, map=${target.mapIndex}, firstDiff=${at}, expected=${JSON.stringify(target.signature.slice(Math.max(0, at - 24), at + 72))}, actual=${JSON.stringify(signature.slice(Math.max(0, at - 24), at + 72))}`,
 					);
+					if (typeof target.diagnostic === "string")
+						api.log(
+							"client snapshot: " +
+								JSON.stringify(
+									target.diagnostic.slice(0, 1800),
+								),
+						);
 					result.status = "rail_changed";
 					return result;
 				}
