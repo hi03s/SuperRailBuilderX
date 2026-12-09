@@ -13,6 +13,7 @@
 
 ## 作業中
 
+- 2026-12-10 ローカルCodex: レール撤去が引き続き機能しない再報告について最新サーバーログを調査し、原因修正または不足情報の診断追加・検証・ZIP更新を行う。稼働サーバーは参照のみ。
 - 2026-12-09 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.1.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録`64f588c`。
 
 ## 優先確認事項
