@@ -86,6 +86,45 @@ export class AppleExtendedRailToolsCompat {
 		return [pos.getX(), pos.getY(), pos.getZ()];
 	}
 
+	static refreshRoadbedCache(
+		world: World,
+		core: TileEntityLargeRailCore,
+	): void {
+		try {
+			const cls = TileEntityLargeRailBase.class;
+			const heights = cls.getDeclaredField("blockHeights");
+			const ready = cls.getDeclaredField("finishSetupBlockBounds");
+			heights.setAccessible(true);
+			ready.setAccessible(true);
+			const key = AppleExtendedRailCompat.coreKey(core);
+			const tiles = world.loadedTileEntityList as java.util.List<unknown>;
+			for (let i = 0; i < tiles.size(); i++) {
+				const tile = tiles.get(i);
+				if (!(tile instanceof TileEntityLargeRailBase)) continue;
+				const start = tile.getStartPoint();
+				if (
+					!start ||
+					start.length !== 3 ||
+					!world.isBlockLoaded(
+						new BlockPos(start[0], start[1], start[2]),
+					)
+				)
+					continue;
+				const owner = tile.getRailCore();
+				if (!owner || AppleExtendedRailCompat.coreKey(owner) !== key)
+					continue;
+				heights.set(tile, null);
+				ready.setBoolean(tile, true);
+				const pos = tile.getPos(),
+					state = world.getBlockState(pos);
+				world.notifyBlockUpdate(pos, state, state, 3);
+			}
+		} catch (error) {
+			NGTLog.debug(
+				`[SuperRailBuilderX roadbed] height cache refresh failed: ${error}`,
+			);
+		}
+	}
 	private static updateCants(
 		world: World,
 		core: TileEntityLargeRailCore,
@@ -129,6 +168,7 @@ export class AppleExtendedRailToolsCompat {
 				member.sendPacket();
 				updated.push(this.corePos(member));
 			}
+			this.refreshRoadbedCache(world, core);
 			return updated;
 		}
 		core.setRailPositions(target);
@@ -136,6 +176,7 @@ export class AppleExtendedRailToolsCompat {
 		if (world.isRemote) core.shouldRerenderRail = true;
 		core.markDirty();
 		core.sendPacket();
+		this.refreshRoadbedCache(world, core);
 		return [this.corePos(core)];
 	}
 

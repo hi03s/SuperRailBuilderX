@@ -1245,11 +1245,47 @@ export class SRBXApiCompat {
 		this.invalidateSwitchRailMap(core);
 		core.createRailMap();
 		core.shouldRerenderRail = true;
+		this.refreshRoadbedCache(this.getCoreWorld(core), core);
 		this.getCoreWorld(core).markBlockForUpdate(
 			core.xCoord,
 			core.yCoord,
 			core.zCoord,
 		);
+	}
+	private static refreshRoadbedCache(
+		world: net.minecraft.world.World,
+		core: TileEntityLargeRailCore,
+	): void {
+		try {
+			const cls = TileEntityLargeRailBase.class;
+			const heights = cls.getDeclaredField("blockHeights");
+			const ready = cls.getDeclaredField("finishSetupBlockBounds");
+			heights.setAccessible(true);
+			ready.setAccessible(true);
+			const key = this.getRailPositionCandidateKey(core);
+			const tiles = world.loadedTileEntityList as java.util.List<unknown>;
+			for (let i = 0; i < tiles.size(); i++) {
+				const tile = tiles.get(i);
+				if (!(tile instanceof TileEntityLargeRailBase)) continue;
+				const start = tile.getStartPoint();
+				if (
+					!start ||
+					start.length !== 3 ||
+					!world.blockExists(start[0], start[1], start[2])
+				)
+					continue;
+				const owner = tile.getRailCore();
+				if (!owner || this.getRailPositionCandidateKey(owner) !== key)
+					continue;
+				heights.set(tile, null);
+				ready.setBoolean(tile, true);
+				world.markBlockForUpdate(tile.xCoord, tile.yCoord, tile.zCoord);
+			}
+		} catch (error) {
+			NGTLog.debug(
+				`[SuperRailBuilderX roadbed] height cache refresh failed: ${error}`,
+			);
+		}
 	}
 
 	static consumeLastRailPositionMoveCores(): Array<[number, number, number]> {
@@ -5223,6 +5259,7 @@ export class SRBXApiCompat {
 					if (tile instanceof TileEntityLargeRailCore) apply(tile);
 				}
 		} else apply(core);
+		this.refreshRoadbedCache(world, core);
 		this.logCantDiagnostics(world, core, "cant-update");
 		return refreshed;
 	}

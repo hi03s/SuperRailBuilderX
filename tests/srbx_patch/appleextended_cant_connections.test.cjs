@@ -83,6 +83,9 @@ vm.runInContext(
 	context,
 );
 const tools = context.AppleExtendedRailToolsCompat;
+// This fixture covers endpoint propagation/Undo; native height-cache behavior
+// is exercised separately with loaded tiles in cant_roadbed_refresh.test.cjs.
+tools.refreshRoadbedCache = () => {};
 function rp(x, yaw) {
 	return {
 		posX: x,

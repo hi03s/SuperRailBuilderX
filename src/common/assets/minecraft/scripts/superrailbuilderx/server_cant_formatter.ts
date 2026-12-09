@@ -5,7 +5,7 @@ import { EntityVehicle } from "jp.ngt.rtm.entity.vehicle";
 import { ScriptExecuter } from "jp.ngt.rtm.modelpack";
 import { Entity } from "net.minecraft.entity";
 import { EntityPlayer } from "net.minecraft.entity.player";
-import { WeakHashMap } from "java.util";
+import { WeakHashMap, UUID } from "java.util";
 import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
 import {
@@ -170,6 +170,17 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 			"cantFormatterClientUpdate",
 			result.update.refreshed,
 		);
+		// Keep a separate broadcast: the editor clears its result/ack fields,
+		// but other clients must still invalidate their cached roadbed heights.
+		if (result.update.refreshed.length)
+			NGTOBuilderUtil.sendJsonData(
+				dataMap,
+				"cantFormatterRoadbedRefresh",
+				{
+					token: String(UUID.randomUUID()),
+					positions: result.update.refreshed,
+				},
+			);
 		NGTOBuilderUtil.sendJsonData(
 			dataMap,
 			"cantFormatterRemovedRails",

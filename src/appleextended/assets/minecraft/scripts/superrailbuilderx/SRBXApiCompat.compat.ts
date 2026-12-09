@@ -264,6 +264,10 @@ export class SRBXApiCompat {
 			core.createRailMap();
 			core.shouldRerenderRail = true;
 			core.shouldRerenderBlock = true;
+			AppleExtendedRailToolsCompat.refreshRoadbedCache(
+				core.getWorld(),
+				core,
+			);
 			const world = core.getWorld();
 			const pos = core.getPos();
 			const state = world.getBlockState(pos);

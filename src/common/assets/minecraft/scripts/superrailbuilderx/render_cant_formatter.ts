@@ -16,6 +16,7 @@ import { RailMap, RailPosition } from "jp.ngt.rtm.rail.util";
 import { ICommandSender } from "net.minecraft.command";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
+import { System } from "java.lang";
 import { Keyboard, Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
@@ -483,12 +484,80 @@ function renderToolGui(s: State): void {
 	]);
 }
 
+const roadbedRefreshes = new WeakHashMap<
+	EntityVehicle,
+	{
+		token: string;
+		attempts: number;
+		nextAt: number;
+		positions: Array<[number, number, number]>;
+	}
+>();
+function refreshBroadcastRoadbeds(entity: EntityVehicle): void {
+	const data = entity.getResourceState().getDataMap();
+	if (SRBXVersionGuard.clientStatus(data) !== "ok") return;
+	const raw = String(data.getString("cantFormatterRoadbedRefresh"));
+	if (!raw) return;
+	let pending = roadbedRefreshes.get(entity);
+	if (!pending || pending.token !== raw) {
+		const update = NGTOBuilderUtil.getJsonData<{
+			token: string;
+			positions: Array<[number, number, number]>;
+		}>(data, "cantFormatterRoadbedRefresh");
+		if (
+			!update ||
+			typeof update.token !== "string" ||
+			!Array.isArray(update.positions) ||
+			update.positions.length > 4096
+		)
+			return;
+		pending = {
+			token: raw,
+			attempts: 0,
+			nextAt: 0,
+			positions: update.positions,
+		};
+		roadbedRefreshes.put(entity, pending);
+	}
+	const now = System.currentTimeMillis();
+	if (pending.attempts >= 3 || now < pending.nextAt) return;
+	pending.attempts++;
+	pending.nextAt = now + (pending.attempts === 1 ? 250 : 750);
+	const world = SRBXApiCompat.getWorld(entity);
+	for (const pos of pending.positions) {
+		if (
+			!Array.isArray(pos) ||
+			pos.length !== 3 ||
+			pos.some(
+				(n) =>
+					!isFinite(n) ||
+					n !== Math.floor(n) ||
+					Math.abs(n) > 30000000,
+			)
+		)
+			continue;
+		const tile = SRBXApiCompat.getTileEntity(world, pos[0], pos[1], pos[2]);
+		if (!(tile instanceof TileEntityLargeRailBase)) continue;
+		const core = tile.getRailCore();
+		if (core) {
+			try {
+				SRBXApiCompat.refreshRailCoreClient(core);
+			} catch (error) {
+				NGTLog.debug(
+					`[SuperRailBuilderX roadbed] broadcast refresh failed: ${error}`,
+				);
+			}
+		}
+	}
+}
 function render(entity: EntityVehicle, pass: number, pt: number): void {
 	if (!entity) {
 		body.render(renderer);
 		return;
 	}
 	body.render(renderer);
+	if (renderer.currentMatId === 0 && pass === 0)
+		refreshBroadcastRoadbeds(entity);
 	const d = entity.getResourceState().getDataMap(),
 		world = SRBXApiCompat.getWorld(entity),
 		player = MCWrapperClient.getPlayer(),
