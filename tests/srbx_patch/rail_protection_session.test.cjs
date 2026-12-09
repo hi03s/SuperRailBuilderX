@@ -15,6 +15,7 @@ const world = { cores: [], loadedChunks: ["0,0"] },
 	events = [],
 	logs = [];
 let fail = false;
+let clock = 0;
 const helper = {
 	getWorldCores: (w) => w.cores.slice(),
 	getLoadedChunkKeys: (w) => w.loadedChunks.slice(),
@@ -36,6 +37,7 @@ const helper = {
 	},
 };
 const modules = {
+	"java.lang": { System: { nanoTime: () => clock } },
 	"java.util": { IdentityHashMap: Identity },
 	"jp.ngt.ngtlib.io": { NGTLog: { debug: (s) => logs.push(s) } },
 	"./SRBXRailProtection": { SRBXRailProtection: helper },
@@ -169,6 +171,39 @@ assert(
 	!records.has(32),
 	"the untouched neighbour in that chunk stays unprotected",
 );
+// Diagnostic timings must account for both snapshots without adding another
+// serialization pass, changing the action result, or protecting untouched rails.
+const originalSerialize = helper.serialize;
+let serialized = 0;
+helper.serialize = (core) => {
+	serialized++;
+	clock += 2000000;
+	return originalSerialize(core);
+};
+const count = world.cores.length,
+	eventCount = events.length;
+assert.equal(
+	session.run(
+		world,
+		() => {
+			clock += 7000000;
+			return 123;
+		},
+		"builder1",
+	),
+	123,
+);
+assert.equal(serialized, count * 2);
+assert.equal(events.length, eventCount);
+const timing = logs.find((line) =>
+	line.includes("[SuperRailBuilderX performance]"),
+);
+assert(timing.includes(`snapshot_ms=${count * 2}`));
+assert(timing.includes("action_ms=7"));
+assert(timing.includes(`compare_ms=${count * 2}`));
+assert(timing.includes(`serialized_after=${count}`));
+assert(timing.includes("changed=0, removed=0"));
+helper.serialize = originalSerialize;
 for (const file of [
 	"builder1",
 	"rail_splitter",

@@ -1,5 +1,15 @@
 # 2026年12月の作業履歴
 
+## 2026-12-10 ローカルCodex: SS鯖100m直線生成の停止を調査し工程別計測を追加
+
+- 2026-12-09の開始記録`9b9cd7c`をpush後、更新されたlogs/SS鯖/と開発者指定の稼働サーバーを調査。サーバーは読み取り専用として扱い、設定/Mod/ワールド/ログ/診断ツールへ変更せず、コマンド投入・再起動・自動導入もしていない。元ログも変更/削除/コミットしていない。
+- 23:50:52は水平100m直線を7セクション・道床300個で生成し、計画から生成成功までの主要ログは同じ秒。既存診断で同tick=31,205ms、ワールド処理=31,107msを確認。通常コア5,368+Section964+分岐279=6,611コア、全TE=21,165。全ワールドの前後NBT比較は1要求あたり約13,200回になり、負荷の有力候補。ただし原因工程の秒数は未計測で確定とはしない。
+- 稼働のSuperRailBuilderX-v1.1.0.zipをZipFile.OpenReadで参照し、version 1.1.0/protocol 4、全ワールドNBTスナップショットあり、新refreshRoadbedCacheなしを確認。直近の道床キャッシュ更新による遅延ではない。ss_tick_diagnosticsの既存ソースはtick終了後の現在スタックを取る方式で、停止中の処理を捕捉していない。周辺Mod/TE/チャンク/GCの寄与も未除外。新ログ内の既存WebCTC等の例外は今回の31秒の原因と断定しない。
+- 共通保護セッションへ単調時刻によるretry/前走査/事前NBT/action/後走査/事後比較/protection/totalのms、コア数とNBT試行数を追加。生成A/B共通server_builder1からは1要求1行、他ツールでは100ms以上だけperformanceログを出す。NBT処理回数/保護対象/生成・復元手順は変更せず、危険な保護無効化や観測範囲の推測による最適化は行っていない。
+- 検証: 全4ターゲットbuild、全21テスト群（Java8/Nashorn含む）、変更TS/CJSのPrettier/差分確認成功。追加試験でNBT前後の呼出し回数が変わらず、返り値/未編集レールの保護状態を保ち、工程ごとの擬似時間が正しく分離して記録されることを確認した。稼働サーバーでの計測は未実施。
+- 開発診断ZIPは174ファイル/440655 bytes、310 include参照、全件dist一致/最新readme、protocol 5、XCF/JAR/class/TS非同梱。SHA-256 `c771f1508e7a28eb60950f0e033c6ece7bda710316112044f00a0f8e5654f720`。既存タグ/リリース候補ZIPは変更していない。
+- 開発者が両側を同じ診断版へ更新し100m直線を1回生成して、performance行と前後のbuilder1/遅延警告を含むサーバーlatest.logをlogs/SS鯖/へ提出する。snapshot/compareが大きければ保護観測の範囲/軽量化、protectionなら保存/同期、actionなら生成内、セッションtotalが小さければ他のワールド処理を次の対象とする。詳細は[保護調査](../research/rail-break-protection.md)へ統合した。
+
 ## 2026-12-09 ローカルCodex: カント整形後の道床高さキャッシュを更新
 
 - 開始記録`5fcfb4c`をpush後、道床ブロック付きレールへカント整形しても再入場まで道床の傾きが変わらない新規報告を調査。KaizPatchX 1.10.4/AE v2.5.4の実JARで、TileEntityLargeRailBase.blockHeights/finishSetupBlockBoundsとgetBlockHeightsのキャッシュ優先返却を確認した。RailMap/レール表示/ブロック再描画更新だけではこの配列が残り、readFromNBT/setStartPointでも破棄されない。Mod本体の更新漏れについては原因・再現手順をカント調査へ整理し、上流連絡は開発者に任せる。Mod/JAR・SRBXPatch・参照ツールキットは未変更。

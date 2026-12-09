@@ -214,6 +214,7 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		const result = SRBXRailProtectionSession.run(
 			SRBXApiCompat.getWorld(entity),
 			() => processRequest(entity, host, request),
+			"builder1",
 		);
 		dataMap.setString("builder1Result", result, 1);
 		const updatedCanUndo = undoRecords.get(entity) !== null;

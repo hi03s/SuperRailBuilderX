@@ -3,6 +3,7 @@ import { TileEntityLargeRailCore } from "jp.ngt.rtm.rail";
 import { World } from "net.minecraft.world";
 import { IdentityHashMap } from "java.util";
 import { NGTLog } from "jp.ngt.ngtlib.io";
+import { System } from "java.lang";
 import { SRBXRailProtection } from "./SRBXRailProtection";
 
 type ProtectionBatch = {
@@ -63,23 +64,30 @@ export class SRBXRailProtectionSession {
 		);
 	}
 
-	static run<T>(world: World, action: () => T): T {
+	static run<T>(world: World, action: () => T, label = "edit"): T {
+		const started = System.nanoTime();
 		this.retry();
+		const retried = System.nanoTime();
 		const loadedChunks: { [key: string]: boolean } = {};
 		const loadedChunkKeys = SRBXRailProtection.getLoadedChunkKeys(world);
 		for (let i = 0; i < loadedChunkKeys.length; i++)
 			loadedChunks[loadedChunkKeys[i]] = true;
 		const before = SRBXRailProtection.getWorldCores(world);
+		const scannedBefore = System.nanoTime();
 		const saved = new IdentityHashMap<TileEntityLargeRailCore, string>();
 		for (let i = 0; i < before.length; i++)
 			saved.put(before[i], SRBXRailProtection.serialize(before[i]));
+		const captured = System.nanoTime();
 		this.hinted = [];
 		try {
 			return action();
 		} finally {
+			const applied = System.nanoTime();
 			// Also reconcile a failed/partially rolled-back operation. Unchanged
 			// originals stay untouched; restored/new surviving rails are protected.
 			const after = SRBXRailProtection.getWorldCores(world);
+			const scannedAfter = System.nanoTime();
+			let comparedCount = 0;
 			const live = new IdentityHashMap<
 				TileEntityLargeRailCore,
 				boolean
@@ -97,6 +105,7 @@ export class SRBXRailProtectionSession {
 				)
 					continue;
 				try {
+					if (saved.containsKey(core)) comparedCount++;
 					if (
 						!saved.containsKey(core) ||
 						String(saved.get(core)) !==
@@ -119,10 +128,17 @@ export class SRBXRailProtectionSession {
 			const removed: TileEntityLargeRailCore[] = [];
 			for (let i = 0; i < before.length; i++)
 				if (!live.containsKey(before[i])) removed.push(before[i]);
+			const compared = System.nanoTime();
 			if (removed.length > 0 || changed.length > 0) {
 				this.pending.push({ removed, changed, attempts: 0 });
 				this.retry();
 			}
+			const finished = System.nanoTime();
+			const ms = (a: number, b: number) => Math.round((b - a) / 1000000);
+			if (label !== "edit" || ms(started, finished) >= 100)
+				NGTLog.debug(
+					`[SuperRailBuilderX performance] operation=${label}, total_ms=${ms(started, finished)}, retry_ms=${ms(started, retried)}, scan_before_ms=${ms(retried, scannedBefore)}, snapshot_ms=${ms(scannedBefore, captured)}, action_ms=${ms(captured, applied)}, scan_after_ms=${ms(applied, scannedAfter)}, compare_ms=${ms(scannedAfter, compared)}, protection_ms=${ms(compared, finished)}, before=${before.length}, after=${after.length}, serialized_before=${before.length}, serialized_after=${comparedCount}, changed=${changed.length}, removed=${removed.length}`,
+				);
 		}
 	}
 }
