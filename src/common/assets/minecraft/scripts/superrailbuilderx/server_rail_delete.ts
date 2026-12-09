@@ -105,7 +105,7 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		);
 		dataMap.setString("railDeleteResult", result.status, 1);
 		NGTLog.debug(
-			`[SuperRailBuilderX delete] result=${result.status}, selected=${request.targets ? request.targets.length : 0}`,
+			`[SuperRailBuilderX delete] result=${result.status}, selected=${request.targets ? request.targets.length : 0}, player=${host.getEntityId()}`,
 		);
 	} catch (error) {
 		ErrorLogger.log(

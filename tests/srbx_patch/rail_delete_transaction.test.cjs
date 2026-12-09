@@ -203,7 +203,8 @@ for (const reason of ["rail_occupied", "path_unloaded"]) {
 		"rail_changed",
 		"changes anywhere in the switch invalidate the selection",
 	);
-	assert(!f.calls.length);
+	assert(f.calls.every((x) => x.startsWith("log:")));
+	assert(f.calls.some((x) => x.includes("stage=signature")));
 }
 {
 	const f = fixture(),

@@ -60,7 +60,9 @@ export class SRBXRailDelete {
 		const values: number[] = [maps.length, index];
 		for (const map of maps) {
 			if (!map || !isFinite(map.length)) return "";
-			values.push(map.length);
+			// Length is a locally derived approximation, not persisted identity.
+			// The full endpoint/anchor geometry below defines the same rail even
+			// when client math libraries calculate a different cached length.
 			for (const value of map.geometry) values.push(value);
 		}
 		for (let i = 0; i < values.length; i++)
@@ -176,12 +178,25 @@ export class SRBXRailDelete {
 						return result;
 				const core = api.resolve(target);
 				if (!core || api.key(core) !== target.railKey) {
+					api.log(
+						`preflight mismatch: stage=core, core=${target.core.join(",")}, map=${target.mapIndex}, requestedKey=${target.railKey}, actualKey=${core ? api.key(core) : "missing"}`,
+					);
 					result.status = "rail_changed";
 					return result;
 				}
 				const maps = api.maps(core),
-					signature = api.signature(core, target.mapIndex);
+					signature = api.signature(core, target.mapIndex) || "";
 				if (!signature || signature !== target.signature) {
+					let at = 0;
+					while (
+						at < signature.length &&
+						at < target.signature.length &&
+						signature.charAt(at) === target.signature.charAt(at)
+					)
+						at++;
+					api.log(
+						`preflight mismatch: stage=signature, core=${target.core.join(",")}, map=${target.mapIndex}, firstDiff=${at}, expected=${JSON.stringify(target.signature.slice(Math.max(0, at - 24), at + 72))}, actual=${JSON.stringify(signature.slice(Math.max(0, at - 24), at + 72))}`,
+					);
 					result.status = "rail_changed";
 					return result;
 				}

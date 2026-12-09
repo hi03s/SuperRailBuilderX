@@ -6,6 +6,7 @@ import { RailMap } from "jp.ngt.rtm.rail.util";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { World } from "net.minecraft.world";
 import { NGTLog } from "jp.ngt.ngtlib.io";
+import { NBTBase, NBTTagCompound, NBTTagList } from "net.minecraft.nbt";
 import {
 	SRBXRailDelete,
 	SRBXRailDeleteMap,
@@ -20,6 +21,33 @@ import { BlockPos } from "net.minecraft.util.math";
 import { AppleExtendedRailCompat } from "./AppleExtendedRailCompat";
 import { AppleExtendedRailToolsCompat } from "./AppleExtendedRailToolsCompat";
 export class SRBXRailDeleteCompat {
+	private static nbtSignature(tag: NBTBase): string {
+		if (tag instanceof NBTTagCompound) {
+			const keys: string[] = [],
+				iterator = tag.getKeySet().iterator();
+			while (iterator.hasNext()) keys.push(String(iterator.next()));
+			keys.sort();
+			return (
+				"{" +
+				keys
+					.map(
+						(key) =>
+							JSON.stringify(key) +
+							":" +
+							this.nbtSignature(tag.getTag(key)),
+					)
+					.join(",") +
+				"}"
+			);
+		}
+		if (tag instanceof NBTTagList) {
+			const entries: string[] = [];
+			for (let i = 0; i < tag.tagCount(); i++)
+				entries.push(this.nbtSignature(tag.get(i)));
+			return "[" + entries.join(",") + "]";
+		}
+		return String(tag.getId()) + ":" + String(tag);
+	}
 	static getMaps(core: TileEntityLargeRailCore): RailMap[] {
 		return AppleExtendedRailToolsCompat.getRailMapsForTool(core);
 	}
@@ -27,11 +55,11 @@ export class SRBXRailDeleteCompat {
 		const geometry = SRBXRailDelete.signature(this.describe(core), index);
 		let subs = "";
 		for (let i = 0; i < core.subRails.size(); i++)
-			subs += "|" + core.subRails.get(i).writeToNBT().toString();
+			subs += "|" + this.nbtSignature(core.subRails.get(i).writeToNBT());
 		return geometry
 			? geometry +
 					"|" +
-					core.getResourceState().writeToNBT().toString() +
+					this.nbtSignature(core.getResourceState().writeToNBT()) +
 					"|" +
 					core.getSignal() +
 					subs

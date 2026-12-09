@@ -6,7 +6,7 @@ import { RailMap } from "jp.ngt.rtm.rail.util";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { World } from "net.minecraft.world";
 import { NGTLog } from "jp.ngt.ngtlib.io";
-import { NBTTagCompound } from "net.minecraft.nbt";
+import { NBTBase, NBTTagCompound, NBTTagList } from "net.minecraft.nbt";
 import {
 	SRBXRailDelete,
 	SRBXRailDeleteMap,
@@ -19,6 +19,36 @@ export {
 } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXRailDeleteApi } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 export class SRBXRailDeleteCompat {
+	/** NBT compound iteration/toString order is not a network contract. */
+	private static nbtSignature(tag: NBTBase): string {
+		if (tag instanceof NBTTagCompound) {
+			const keys: string[] = [],
+				iterator = tag.func_150296_c().iterator();
+			while (iterator.hasNext()) keys.push(String(iterator.next()));
+			keys.sort();
+			return (
+				"{" +
+				keys
+					.map(
+						(key) =>
+							JSON.stringify(key) +
+							":" +
+							this.nbtSignature(tag.getTag(key)),
+					)
+					.join(",") +
+				"}"
+			);
+		}
+		if (tag instanceof NBTTagList) {
+			const entries: string[] = [];
+			// 1.7.10 has no generic list getter. Consume a copy, never the source.
+			const copy = tag.copy() as NBTTagList;
+			while (copy.tagCount())
+				entries.push(this.nbtSignature(copy.removeTag(0)));
+			return "[" + entries.join(",") + "]";
+		}
+		return String(tag.getId()) + ":" + String(tag);
+	}
 	static getMaps(
 		core: TileEntityLargeRailCore,
 		api: SRBXRailDeleteApi,
@@ -41,9 +71,16 @@ export class SRBXRailDeleteCompat {
 		for (let i = 0; i < core.subRails.size(); i++) {
 			const sub = new NBTTagCompound();
 			core.subRails.get(i).writeToNBT(sub);
-			subs += "|" + sub.toString();
+			subs += "|" + this.nbtSignature(sub);
 		}
-		return geometry + "|" + nbt.toString() + "|" + core.getSignal() + subs;
+		return (
+			geometry +
+			"|" +
+			this.nbtSignature(nbt) +
+			"|" +
+			core.getSignal() +
+			subs
+		);
 	}
 	static deleteRails(
 		world: World,

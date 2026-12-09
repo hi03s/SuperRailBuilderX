@@ -15,8 +15,61 @@ class Base {
 	}
 }
 class Compound {
+	constructor(entries = []) {
+		this.entries = new Map(entries);
+	}
+	func_150296_c() {
+		const iterator = this.entries.keys();
+		let next = iterator.next();
+		return {
+			iterator: () => ({
+				hasNext: () => !next.done,
+				next: () => {
+					const value = next.value;
+					next = iterator.next();
+					return value;
+				},
+			}),
+		};
+	}
+	func_74781_a(key) {
+		return this.entries.get(key);
+	}
 	toString() {
-		return "{}";
+		return (
+			"{" +
+			Array.from(this.entries, ([k, v]) => k + ":" + v).join(",") +
+			"}"
+		);
+	}
+}
+class List {
+	constructor(values) {
+		this.values = values;
+	}
+	func_74745_c() {
+		return this.values.length;
+	}
+	func_74737_b() {
+		return new List([...this.values]);
+	}
+	func_74744_a(i) {
+		return this.values.splice(i, 1)[0];
+	}
+	func_179238_g(i) {
+		return this.values[i];
+	}
+}
+class Scalar {
+	constructor(value, type = 8) {
+		this.value = value;
+		this.type = type;
+	}
+	func_74732_a() {
+		return this.type;
+	}
+	toString() {
+		return JSON.stringify(this.value);
 	}
 }
 const rp = (x) => ({
@@ -46,7 +99,15 @@ const start = rp(0),
 		getRailHeight: () => 0,
 	};
 const core = new Base();
-core.getProperty = () => ({ writeToNBT() {} });
+const propertyEntries = [
+	["RailModel", new Scalar("test")],
+	["BlockHeight", new Scalar(0, 5)],
+];
+core.getProperty = () => ({
+	writeToNBT(nbt) {
+		nbt.entries = new Map(propertyEntries);
+	},
+});
 core.getSignal = () => 0;
 core.subRails = { size: () => 0 };
 let live = true;
@@ -88,7 +149,7 @@ const api = {
 };
 const context = vm.createContext({ RTMX_COMPAT_TARGETS: {} });
 context.Packages = {
-	net: { minecraft: { nbt: { NBTTagCompound: Compound } } },
+	net: { minecraft: { nbt: { NBTTagCompound: Compound, NBTTagList: List } } },
 };
 context.Packages.jp = {
 	ngt: { rtm: { rail: { TileEntityLargeRailBase: Base } } },
@@ -122,6 +183,20 @@ const deletion = registry[holder].SRBXRailDeleteCompat;
 assert.equal(deletion.getMaps(core, api)[0], map);
 const signature = deletion.getSignature(core, 0, api);
 assert(signature.length > 0);
+propertyEntries.reverse();
+map.getLength = () => 20.000000000000004;
+assert.equal(
+	deletion.getSignature(core, 0, api),
+	signature,
+	"Derived client/server length is not identity",
+);
+start.anchorYaw = 1;
+assert.notEqual(
+	deletion.getSignature(core, 0, api),
+	signature,
+	"Actual anchor change remains detectable",
+);
+start.anchorYaw = 0;
 const result = deletion.deleteRails(
 	world,
 	[{ core: [0, 0, 0], railKey: "core:0,0,0", mapIndex: 0, signature }],
@@ -131,6 +206,33 @@ const result = deletion.deleteRails(
 assert.equal(result.status, "ok");
 assert(!live);
 assert(calls.includes("removed") && calls.includes("created"));
+live = true;
+const peer = { ...player, playerName: "another-player" };
+assert.equal(
+	deletion.deleteRails(
+		world,
+		[{ core: [0, 0, 0], railKey: "core:0,0,0", mapIndex: 0, signature }],
+		peer,
+		{
+			...api,
+			createRailDeleteRecord: () => [],
+		},
+	).status,
+	"ok",
+	"A second player can apply the same definition despite metadata ordering/math differences",
+);
+live = true;
+propertyEntries[0][1] = new Scalar(1, 5);
+assert.equal(
+	deletion.deleteRails(
+		world,
+		[{ core: [0, 0, 0], railKey: "core:0,0,0", mapIndex: 0, signature }],
+		player,
+		api,
+	).status,
+	"rail_changed",
+);
+assert(live, "Real property changes reject before removal");
 const client = fs.readFileSync(
 	"dist/assets/minecraft/scripts/superrailbuilderx/render_rail_delete.js",
 	"utf8",
@@ -164,6 +266,52 @@ for (const target of ["kaizpatch", "appleextended"]) {
 			(n) => n.startsWith("SRBXRailDeleteCompat.") && n.endsWith(".js"),
 		);
 	const built = fs.readFileSync(targetDir + name, "utf8");
+	if (target === "appleextended") vm.runInContext(built, context);
+	const modules = context.RTMX_COMPAT_TARGETS[target];
+	const moduleName = Object.keys(modules).find((k) =>
+		k.includes("SRBXRailDeleteCompat"),
+	);
+	const compat = modules[moduleName].SRBXRailDeleteCompat;
+	const a = new Compound([
+		["RailModel", new Scalar("same")],
+		["Height", new Scalar(1, 5)],
+	]);
+	const b = new Compound(Array.from(a.entries).reverse());
+	assert.notEqual(String(a), String(b));
+	assert.equal(
+		compat.nbtSignature(a),
+		compat.nbtSignature(b),
+		target + " ignores compound iteration order",
+	);
+	const nestedA = new Compound([
+		["DataMap", new List([a])],
+		["Name", new Scalar("same")],
+	]);
+	const nestedB = new Compound([
+		["Name", new Scalar("same")],
+		["DataMap", new List([b])],
+	]);
+	assert.equal(
+		compat.nbtSignature(nestedA),
+		compat.nbtSignature(nestedB),
+		target + " canonicalizes nested compounds/lists",
+	);
+	assert.equal(
+		nestedA.entries.get("DataMap").values.length,
+		1,
+		"List serialization does not mutate source",
+	);
+	b.entries.set("Height", new Scalar(2, 5));
+	assert.notEqual(
+		compat.nbtSignature(a),
+		compat.nbtSignature(b),
+		target + " keeps metadata changes detectable",
+	);
+	assert.notEqual(
+		compat.nbtSignature(new List([a, b])),
+		compat.nbtSignature(new List([b, a])),
+		target + " preserves list order",
+	);
 	assert(
 		/posX: player\.field_70165_t/.test(built) &&
 			/posY: player\.field_70163_u/.test(built) &&
