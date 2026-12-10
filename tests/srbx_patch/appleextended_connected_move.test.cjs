@@ -32,6 +32,9 @@ class Base {
 	getRailCore() {
 		return this.owner;
 	}
+	getStartPoint() {
+		return this.owner.xyz;
+	}
 }
 const property = () => ({
 	autoSplit: true,
@@ -76,6 +79,12 @@ class Core extends Base {
 	addSubRail() {}
 	func_70296_d() {}
 	sendPacket() {}
+	getRailMap() {
+		return new MapBasic(this.positions[0], this.positions[1]);
+	}
+	getAllRailMaps() {
+		return [this.getRailMap()];
+	}
 	breakLogicalRail() {
 		breaks++;
 		for (const [k, tile] of tiles)
@@ -84,6 +93,15 @@ class Core extends Base {
 }
 class SwitchCore extends Core {}
 class MapBasic {
+	getRailPos(n, i) {
+		return [
+			this.start.posZ + ((this.end.posZ - this.start.posZ) * i) / n,
+			this.start.posX + ((this.end.posX - this.start.posX) * i) / n,
+		];
+	}
+	getRailHeight(n, i) {
+		return this.start.posY + ((this.end.posY - this.start.posY) * i) / n;
+	}
 	constructor(start, end) {
 		this.start = start;
 		this.end = end;

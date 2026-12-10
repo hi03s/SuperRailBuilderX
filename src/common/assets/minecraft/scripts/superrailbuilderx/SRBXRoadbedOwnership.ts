@@ -8,6 +8,11 @@ import { NBTBase, NBTTagCompound } from "net.minecraft.nbt";
 const loanTag = "SRBXEndpointRoadbedLoan";
 const promotionTag = "SRBXPromotedRoadbed";
 type Position = [number, number, number];
+export type RoadbedOrphanCandidate = {
+	tile: TileEntityLargeRailBase;
+	position: Position;
+	owner: Position;
+};
 
 /** Change only ownership, never replace a live rail block (breakBlock is destructive). */
 export class SRBXRoadbedOwnership {
@@ -72,19 +77,70 @@ export class SRBXRoadbedOwnership {
 
 	static endpointTiles(
 		map: Pick<RailMap, "getLength" | "getRailPos" | "getRailHeight">,
-	): Position[] {
+		removableBlocks?: java.util.List<{ [index: number]: number }>,
+	): Array<Position | null> {
 		const split = Math.max(1, Math.ceil(map.getLength() * 100));
-		const result: Position[] = [];
+		const allowed: { [key: string]: boolean } = {};
+		if (removableBlocks)
+			for (let i = 0; i < removableBlocks.size(); i++) {
+				const p = removableBlocks.get(i);
+				allowed[`${p[0]},${p[1]},${p[2]}`] = true;
+			}
+		const result: Array<Position | null> = [];
 		for (const index of [Math.min(1, split), Math.max(0, split - 1)]) {
 			const p = map.getRailPos(split, index);
 			const height = map.getRailHeight(split, index);
-			result.push([
+			const position: Position = [
 				Math.floor(p[1]),
 				height < 0 ? Math.ceil(height) : Math.floor(height),
 				Math.floor(p[0]),
-			]);
+			];
+			// Fine endpoint sampling can reach a cell absent from native removal's
+			// coarser footprint. Never create or borrow such an extra roadbed.
+			result.push(
+				!removableBlocks || allowed[position.join(",")]
+					? position
+					: null,
+			);
 		}
 		return result;
+	}
+
+	static captureOrphanCandidate(
+		tile: unknown,
+		position: Position,
+	): RoadbedOrphanCandidate | null {
+		if (
+			!(tile instanceof TileEntityLargeRailBase) ||
+			tile instanceof TileEntityLargeRailCore
+		)
+			return null;
+		const owner = tile.getStartPoint();
+		return {
+			tile,
+			position: [position[0], position[1], position[2]],
+			owner: [owner[0], owner[1], owner[2]],
+		};
+	}
+
+	/** Only a captured, still-identical roadbed whose owner was removed. */
+	static removeOrphanCandidate(
+		candidate: RoadbedOrphanCandidate,
+		getTile: (position: Position) => unknown,
+		remove: (position: Position) => void,
+	): boolean {
+		if (getTile(candidate.position) !== candidate.tile) return false;
+		const owner = candidate.tile.getStartPoint();
+		if (
+			owner[0] !== candidate.owner[0] ||
+			owner[1] !== candidate.owner[1] ||
+			owner[2] !== candidate.owner[2] ||
+			candidate.tile.getRailCore() ||
+			getTile(candidate.owner)
+		)
+			return false;
+		remove(candidate.position);
+		return true;
 	}
 
 	static transfer(

@@ -68,6 +68,9 @@ class RailCore extends RailBase {
 	getRailPositions() {
 		return this.positions;
 	}
+	getAllRailMaps() {
+		return [];
+	}
 	getRailMap() {
 		return this.map;
 	}
@@ -393,6 +396,7 @@ vm.runInContext(
 	),
 	context,
 );
+context.AppleExtendedRailCompat.getLogicalRailMap = () => null;
 map.getRailBlockList = () => list([[21, 4, 5]]);
 function donorSetup() {
 	cells.clear();

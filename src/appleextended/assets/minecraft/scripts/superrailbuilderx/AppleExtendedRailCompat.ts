@@ -1,7 +1,10 @@
 import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { NBTTagCompound } from "net.minecraft.nbt";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
-import { SRBXRoadbedOwnership } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRoadbedOwnership";
+import {
+	SRBXRoadbedOwnership,
+	RoadbedOrphanCandidate,
+} from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRoadbedOwnership";
 import { AppleExtendedRoadbedPlacement } from "./AppleExtendedRoadbedPlacement";
 import { RTMCore, RTMItem } from "jp.ngt.rtm";
 import {
@@ -834,12 +837,19 @@ export class AppleExtendedRailCompat {
 		for (let mapIndex = 0; mapIndex < endpointMaps.length; mapIndex++) {
 			const endpointTiles = SRBXRoadbedOwnership.endpointTiles(
 				endpointMaps[mapIndex],
+				endpointMaps[mapIndex].getRailBlockList(creationProperty, true),
 			);
 			const owners = plan.sections
 				? plan.sections.sections.map((s) => s.start)
 				: sectionOwners;
 			for (let i = 0; i < endpointTiles.length; i++) {
 				const p = endpointTiles[i];
+				if (!p) {
+					NGTLog.debug(
+						`[SuperRailBuilderX roadbed] endpoint outside removal footprint: target=appleextended, endpoint=${i}, owner=${root.blockX},${root.blockY},${root.blockZ}`,
+					);
+					continue;
+				}
 				const owner = owners.length
 					? owners[i === 0 ? 0 : owners.length - 1]
 					: root;
@@ -1091,7 +1101,53 @@ export class AppleExtendedRailCompat {
 				world.notifyBlockUpdate(pos, state, state, 3);
 			},
 		);
+		// Older SRBX packs could add endpoint tiles outside native removal's list.
+		// Inspect only this rail's endpoints after returning borrowed roadbeds.
+		const orphanCandidates: RoadbedOrphanCandidate[] = [];
+		const logicalMap = this.getLogicalRailMap(core);
+		const maps = logicalMap ? [logicalMap] : core.getAllRailMaps();
+		if (maps)
+			for (let m = 0; m < maps.length; m++) {
+				const endpoints = SRBXRoadbedOwnership.endpointTiles(maps[m]);
+				for (let i = 0; i < endpoints.length; i++) {
+					const p = endpoints[i];
+					if (!p) continue;
+					const tile = world.getTileEntity(
+						new BlockPos(p[0], p[1], p[2]),
+					);
+					if (!(tile instanceof TileEntityLargeRailBase)) continue;
+					const owner = tile.getRailCore();
+					if (!owner || this.coreKey(owner) !== this.coreKey(core))
+						continue;
+					const candidate =
+						SRBXRoadbedOwnership.captureOrphanCandidate(tile, p);
+					if (candidate) orphanCandidates.push(candidate);
+				}
+			}
 		core.breakLogicalRail();
+		let removed = 0;
+		for (let i = 0; i < orphanCandidates.length; i++)
+			if (
+				SRBXRoadbedOwnership.removeOrphanCandidate(
+					orphanCandidates[i],
+					(p) => world.getTileEntity(new BlockPos(p[0], p[1], p[2])),
+					(p) => {
+						const pos = new BlockPos(p[0], p[1], p[2]);
+						world.setBlockToAir(pos);
+						world.notifyBlockUpdate(
+							pos,
+							world.getBlockState(pos),
+							world.getBlockState(pos),
+							3,
+						);
+					},
+				)
+			)
+				removed++;
+		if (removed)
+			NGTLog.debug(
+				`[SuperRailBuilderX roadbed] stale endpoint roadbeds removed: target=appleextended, removed=${removed}`,
+			);
 		for (let i = 0; i < records.length; i++)
 			AppleExtendedRoadbedPlacement.restorePromotion(world, records[i]);
 	}

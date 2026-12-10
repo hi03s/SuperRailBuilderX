@@ -326,8 +326,13 @@ api.assignEndpointRoadbeds(
 		getLength: () => 20,
 		getRailPos: (_split, i) => [5.1, i === 1 ? 20.1 : 40.1],
 		getRailHeight: () => 4,
+		getRailBlockList: () => ({
+			size: () => 2,
+			get: (i) => [i ? 40 : 20, 4, 5],
+		}),
 	},
 	[positions[1], positions[1]],
+	property,
 );
 assert.deepEqual(bed.owner, [40, 4, 5]);
 assert(
@@ -356,8 +361,13 @@ api.assignEndpointRoadbeds(
 		getLength: () => 20,
 		getRailPos: (_split, i) => [5.1, i === 1 ? 20.1 : 40.1],
 		getRailHeight: () => 4,
+		getRailBlockList: () => ({
+			size: () => 2,
+			get: (i) => [i ? 40 : 20, 4, 5],
+		}),
 	},
 	[positions[1], positions[1]],
+	property,
 );
 const promoted = api.createBuilderNormalRail(
 	world,

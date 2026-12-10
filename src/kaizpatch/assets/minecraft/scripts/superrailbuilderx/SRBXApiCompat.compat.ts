@@ -2789,10 +2789,20 @@ export class SRBXApiCompat {
 		world: net.minecraft.world.World,
 		map: RailSectionMap,
 		owners: RailPosition[],
+		property: RailProperty,
 	): void {
-		const endpointTiles = SRBXRoadbedOwnership.endpointTiles(map);
+		const endpointTiles = SRBXRoadbedOwnership.endpointTiles(
+			map,
+			(map as unknown as RailMap).getRailBlockList(property),
+		);
 		for (let i = 0; i < endpointTiles.length; i++) {
 			const pos = endpointTiles[i];
+			if (!pos) {
+				NGTLog.debug(
+					`[SuperRailBuilderX roadbed] endpoint outside removal footprint: target=kaizpatch, endpoint=${i}, owner=${owners[i].blockX},${owners[i].blockY},${owners[i].blockZ}`,
+				);
+				continue;
+			}
 			const owner = owners[i];
 			let tile = world.getTileEntity(pos[0], pos[1], pos[2]);
 			if (!tile && world.isAirBlock(pos[0], pos[1], pos[2])) {
@@ -2887,38 +2897,31 @@ export class SRBXApiCompat {
 		for (let i = 0; i < owned.length; i++)
 			if (owned[i] instanceof TileEntityLargeRailCore)
 				SRBXRailChanges.remove(owned[i] as TileEntityLargeRailCore);
+		const orphanCandidates = owned.map((tile) =>
+			SRBXRoadbedOwnership.captureOrphanCandidate(tile, [
+				tile.xCoord,
+				tile.yCoord,
+				tile.zCoord,
+			]),
+		);
 		core.breakLogicalRail();
 		let staleRoadbeds = 0;
 		for (let i = 0; i < owned.length; i++) {
 			const tile = owned[i];
+			const candidate = orphanCandidates[i];
 			if (
-				core instanceof TileEntityLargeRailSwitchCore &&
-				!(tile instanceof TileEntityLargeRailCore) &&
-				world.getTileEntity(tile.xCoord, tile.yCoord, tile.zCoord) ===
-					tile
-			) {
-				// Older switch caches can enumerate a different curve version
-				// than the installed roadbed. Remove only still-owned leftovers;
-				// never a replacement tile or a tile returned to another rail.
-				const owner = tile.getRailCore();
-				const start = tile.getStartPoint();
-				const sameOwner = owner
-					? owner === core &&
-						this.getRailPositionCandidateKey(owner) === removedKey
-					: !!start &&
-						`core:${start[0]},${start[1]},${start[2]}` ===
-							removedKey &&
-						!world.getTileEntity(start[0], start[1], start[2]);
-				if (sameOwner) {
-					world.setBlockToAir(tile.xCoord, tile.yCoord, tile.zCoord);
-					world.markBlockForUpdate(
-						tile.xCoord,
-						tile.yCoord,
-						tile.zCoord,
-					);
-					staleRoadbeds++;
-				}
-			}
+				candidate &&
+				SRBXRoadbedOwnership.removeOrphanCandidate(
+					candidate,
+					(p) => world.getTileEntity(p[0], p[1], p[2]),
+					(p) => {
+						world.setBlockToAir(p[0], p[1], p[2]);
+						world.markBlockForUpdate(p[0], p[1], p[2]);
+					},
+				)
+			)
+				staleRoadbeds++;
+
 			if (
 				world.getTileEntity(tile.xCoord, tile.yCoord, tile.zCoord) !==
 				tile
@@ -2927,7 +2930,7 @@ export class SRBXApiCompat {
 		}
 		if (staleRoadbeds > 0)
 			NGTLog.debug(
-				`[SuperRailBuilderX RailPosition] stale switch roadbeds removed: owner=${removedKey}, captured=${owned.length}, removed=${staleRoadbeds}`,
+				`[SuperRailBuilderX RailPosition] stale owned roadbeds removed: owner=${removedKey}, captured=${owned.length}, removed=${staleRoadbeds}`,
 			);
 		for (let i = 0; i < records.length; i++)
 			this.restorePromotedRoadbed(world, records[i]);
@@ -3948,12 +3951,17 @@ export class SRBXApiCompat {
 			return { status: "create_failed" };
 		}
 		if (!core) return { status: "create_failed" };
-		this.assignEndpointRoadbeds(world, source, [
-			positions[0],
-			!createAsNormal
-				? sections.get(sections.size() - 1).getStartRP()
-				: positions[0],
-		]);
+		this.assignEndpointRoadbeds(
+			world,
+			source,
+			[
+				positions[0],
+				!createAsNormal
+					? sections.get(sections.size() - 1).getStartRP()
+					: positions[0],
+			],
+			property,
+		);
 		const corePos = this.getRailCorePos(core);
 		const createdKey = this.getRailPositionCandidateKey(core);
 		this.logBuilderTransitionState(
@@ -5819,6 +5827,7 @@ export class SRBXApiCompat {
 					world,
 					maps[i] as unknown as RailSectionMap,
 					[root, root],
+					property,
 				);
 			success = true;
 			return tile;

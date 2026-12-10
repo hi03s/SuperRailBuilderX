@@ -148,7 +148,15 @@ staleCore.breakLogicalRail = () => {
 	staleCells.set("3,0,0", replacement);
 	staleBeds[3].getRailCore = () => sameKeyReplacementOwner;
 };
-context.SRBXRoadbedOwnership = { promotions: () => [] };
+context.Packages.net = { minecraft: { nbt: { NBTTagCompound: class {} } } };
+vm.runInContext(
+	fs.readFileSync(
+		root + "scripts/superrailbuilderx/SRBXRoadbedOwnership.js",
+		"utf8",
+	),
+	context,
+);
+context.SRBXRoadbedOwnership.promotions = () => [];
 const oldRelease = api.releaseBorrowedRoadbeds;
 const oldCandidateKey = api.getRailPositionCandidateKey;
 api.releaseBorrowedRoadbeds = () => {};

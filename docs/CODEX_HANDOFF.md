@@ -6,19 +6,18 @@
 
 - SRBX **1.1.0開発修正版（protocol 6）**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、11ツール、rtm-ts 0.12.0未改変の4ターゲット構成。v1.1.0タグのリリース候補はprotocol 4。撤去修正版は両クライアント/サーバーを同一のprotocol 6パックへ更新する。
 - **2026-12-09、開発者の指示により従来の優先確認事項はすべて解決済み。** 生成Bの設定GUI/近似緩和曲線、沿線移動/分割Ctrl操作、保護・撤去、ホイール/HUD、NGTOBuilder2同居を含む。従来チェックリストは[12月履歴](history/CODEX_HISTORY_2026-12.md)へ移動済み。
-- 開発ZIP `artifacts/SuperRailBuilderX-1.1.0.zip`を自動保護の全走査廃止版へ更新（撤去の保存RP照合/カント道床修正も含む）。175ファイル/441637 bytes、全件dist一致、最新readme/protocol 6、XCF/JAR/class/TS非同梱。リリース候補ZIP `artifacts/SuperRailBuilderX-v1.1.0.zip`は従来のprotocol 4候補を保持。
+- 開発ZIP `artifacts/SuperRailBuilderX-1.1.0.zip`を終端道床残留の対策版へ更新（自動保護の全走査廃止/撤去の保存RP照合/カント道床修正も含む）。175ファイル/442347 bytes、318 include参照、全件dist一致、最新readme/protocol 6、XCF/JAR/class/TS非同梱。リリース候補ZIP `artifacts/SuperRailBuilderX-v1.1.0.zip`は従来のprotocol 4候補を保持。
 - 全4build、21テスト群（Java8/Nashorn含む）、ダウンロード復旧6試験、任意Kaiz JAR build/テスト、変更分Prettier・ZIP照合成功。通常型生成のJitPack POM timeoutは既知制約のため再試行せず、既存の正規生成済み型を使用。全体formatには未変更ファイルの既存警告あり。
 - 両環境ともツールはパッチなしで使用可能。AE v2.5.3以前とは互換性なし、AE v2.5.4以降は走行補正も本体対応。Kaizの自由端点走行補正だけ任意の`SRBXPatch-v1.0-1.7.10.jar`を使用。今回パッチ機能は未変更。[案内](development/srbxpatch.md)。
 - 渡り線生成Undo・分岐全体の平行移動・既存の変形レール/空コアの自動修復は対象外。生成Aの緩和曲線展開は未実装。これらは機能範囲であり、解決済み不具合の再確認待ちではない。上流への連絡は開発者が担当する。
 
 ## 作業中
 
-- 2026-12-10 ローカルCodex: SRBX生成レールの撤去/通常破壊後に終端の端部道床が残る事象を調査し、可能な修正・回帰・開発ZIP更新を行う。稼働サーバーは参照のみ。
-
 - 2026-12-09 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.1.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録`64f588c`。
 
 ## 優先確認事項
 
+- 終端道床残留は、細かい端部候補が標準破壊範囲外へ出ても追加していた経路をKaiz/AEで修正。旧版レールのSRBX撤去にも、実体・所有先一致かつ所有コア消失時だけの掃除を追加。全4build/21群/ZIP照合成功、実機未確認。既にコアを失った残骸の一括修復と旧版レールの標準破壊へのフックは対象外。[原因・確認手順](research/roadbed-ownership-investigation.md)。
 - SS鯖14:05:29の87.9秒停止は事前列挙86.6秒、次の起動の生成/撤去internal_errorは同工程のConcurrentModificationException。開発者指示で自動保護の全走査/全コアNBT比較を廃止し、各処理の生成/変更/撤去コア記録へ置換。全4build/21群/ZIP照合成功、実機未確認。[現在の仕様と診断](research/rail-break-protection.md)。
 - カント整形後の道床表示は、Kaiz/AEの四隅高さキャッシュ残留を確認し、適用/Undo/既存コア更新時の所有道床再計算と観察者向け通知を追加。全4build/全21テスト群/ZIP照合成功。両側を最新開発ZIPにし、道床付き通常/自動分割/分岐・隣接レール・Undoを本人と周囲プレイヤーで実機確認する。再発時は環境/モデル/座標/時刻とroadbed/cant接頭辞を含む両側latest.logをlogs/へ提出。[原因・上流連絡用資料](research/cant-curve-rendering.md)。
 - 撤去再報告の最新サーバー差分で、座標一致後のクライアント向き/アンカー/カントが0と判明。Kaiz/AEの署名を作業用Mapから保存RP全体へ変更し、分岐経路の照合も維持。保存RP自体の0化有無/原因Modは未確定。全員とサーバーをprotocol 6の開発ZIPにし、Cで解除後1本を再選択して撤去。再発時はpreflight mismatch/client snapshot/resultを含む新しいサーバーlatest.logをlogs/SS鯖/へ提出。[調査](research/rail-delete-client-crash.md)。
@@ -30,6 +29,7 @@
 3. 今回のprotocol 6撤去修正をSS鯖で確認する。リリース候補への取り込み/追加リリースは開発者の判断を待ち、既存タグやドラフトを無断で変更しない。
 4. カント道床修正を実機確認する。観察者の更新通知はカントツールの描画経路で処理するため、非表示/即時終了時まで全クライアントへ保証するにはMod側修正が必要。上流への連絡は開発者に任せる。
 5. 全走査廃止版で接続生成B/自由点生成/撤去/隣接カント/分割・移動/Undoの保護と生成時間を実機確認する。再発時は時刻とperformance（tracking=explicit）/例外スタックを含む対応するfml-serverログ、tick診断をlogs/SS鯖へ提出。個別メソッド/原因Modは未確定、稼働サーバーは参照のみ。
+6. 終端道床対策版で同じモデル/線形を再生成し、撤去ツールと保護解除後の通常破壊、通常/Section・正負座標・反転・短い曲線・接続走行・Undoを確認。再発時は旧生成物/新版再生成を区別し、モデル・座標・時刻・画像とサーバーfml-serverログ/クライアントlatest.logをlogs/へ提出する。
 
 ## 双方向連絡
 
@@ -39,6 +39,7 @@
 
 ## 直近の完了
 
+- 2026-12-10 ローカルCodex: Kaiz/AEの標準破壊範囲と端部追加の差を修正し、旧版レールのSRBX撤去時の限定掃除も追加。4build・21群・開発ZIP照合成功、実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-10 ローカルCodex: 87秒停止を事前列挙へ絞り、開発者指示で自動保護の全走査/NBT比較を廃止。生成/変更/撤去コアの記録へ変更し、4build・21群・開発ZIP照合成功。実機未確認。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-10 ローカルCodex: 再起動後の生成5件とtick診断を比較し、通常時の全コア観測負荷約0.5秒と30秒停止の主因未確定を区別。最新セッションで5秒以上の記録なし。文書のみ、コード/ZIP/稼働サーバー変更なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-10 ローカルCodex: 撤去継続拒否の最新差分からクライアントの端点属性0化を確認。保存RPによる照合/分岐経路保持と選択時RP・Map・NBT診断をKaiz/AEへ追加。protocol 6、4build/全21群/ZIP照合成功。実機確認待ち。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
