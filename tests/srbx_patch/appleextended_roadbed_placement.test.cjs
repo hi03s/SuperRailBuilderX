@@ -158,6 +158,7 @@ const BlockUtil = {
 	},
 };
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	Packages: {
 		jp: {
 			apple: {

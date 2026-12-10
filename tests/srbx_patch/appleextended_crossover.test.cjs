@@ -12,6 +12,7 @@ let loaded = [];
 const tiles = { size: () => loaded.length, get: (i) => loaded[i] };
 const world = { loadedTileEntityList: tiles, field_147482_g: tiles };
 const context = vm.createContext({
+	SRBXRailChanges: { touch() {}, remove() {} },
 	TileEntityLargeRailBase: RailBase,
 	TileEntityLargeRailSwitchCore: class SwitchCore {},
 	UUID: { randomUUID: () => ({ toString: () => "token" }) },

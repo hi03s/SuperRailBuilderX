@@ -144,6 +144,8 @@ for (const target of ["kaizpatch", "mc1710", "mc1122", "appleextended"]) {
 	function makeWorld(dimension) {
 		const world = {
 			isRemote: false,
+			blockExists: () => true,
+			isBlockLoaded: () => true,
 			chunks: [{ xPosition: 0, zPosition: 0, x: 0, z: 0 }],
 			provider: { dimensionId: dimension, getDimension: () => dimension },
 			cores: [],
@@ -186,18 +188,19 @@ for (const target of ["kaizpatch", "mc1710", "mc1122", "appleextended"]) {
 	const once = writes;
 	Protection.protect(core);
 	assert.strictEqual(writes, once, "Repeated protection is idempotent");
-	assert.strictEqual(Protection.getWorldCores(world).length, 1);
-	assert.deepStrictEqual(Array.from(Protection.getLoadedChunkKeys(world)), [
-		"0,0",
-	]);
-	assert.strictEqual(Protection.getCoreChunkKey(core), "0,0");
-	assert.strictEqual(
-		Protection.getCoreChunkKey(new Core(world, -1, 0, -17)),
-		"-1,-2",
+	// Stale entries must never cause a chunk load during protection validation.
+	const unloadedWorld = makeWorld(0);
+	const unloaded = new Core(unloadedWorld);
+	unloadedWorld.blockExists = unloadedWorld.isBlockLoaded = () => false;
+	unloadedWorld.getTileEntity = () => {
+		throw new Error("Unexpected chunk load");
+	};
+	assert.strictEqual(Compat.context(unloaded, false), null);
+	assert(
+		Compat.context(unloaded, true),
+		"deleted-core cleanup needs no block lookup",
 	);
-	const signature = Protection.serialize(core);
-	core.geometry = "after";
-	assert.notStrictEqual(Protection.serialize(core), signature);
+	assert.strictEqual(typeof Compat.getWorldCores, "undefined");
 	const snapshot = Protection.capture(core);
 	snapshot.setString("ID", "mutated snapshot");
 	assert.strictEqual(records.get(name).getString("ID"), Protection.ID);

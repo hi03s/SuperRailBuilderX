@@ -144,6 +144,7 @@ const world = {
 	},
 };
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	RTMX_COMPAT_TARGETS: {},
 	Packages: {
 		net: {

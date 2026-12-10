@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { NBTTagCompound } from "net.minecraft.nbt";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import { SRBXRoadbedOwnership } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRoadbedOwnership";
@@ -666,6 +667,20 @@ export class AppleExtendedRailCompat {
 			!retrySections &&
 			!preserveExistingNormal &&
 			mapVersion === RailMapBasic.fixRTMRailMapVersionCurrent;
+		const trackedOwners = [root].concat(
+			plan.sections
+				? plan.sections.sections.map((section) => section.start)
+				: sectionOwners,
+		);
+		const previousOwners = trackedOwners.map((owner) =>
+			owner === root
+				? before
+				: this.getCore(world, [
+						owner.blockX,
+						owner.blockY,
+						owner.blockZ,
+					]),
+		);
 		const creationPath =
 			plan.sections || (retrySections && preservingSections)
 				? "section-preserving"
@@ -732,6 +747,19 @@ export class AppleExtendedRailCompat {
 			);
 			return null;
 		} finally {
+			for (let i = 0; i < trackedOwners.length; i++) {
+				const owner = trackedOwners[i];
+				const current = this.getCore(world, [
+					owner.blockX,
+					owner.blockY,
+					owner.blockZ,
+				]);
+				if (current && current !== previousOwners[i]) {
+					if (previousOwners[i])
+						SRBXRailChanges.remove(previousOwners[i]!);
+					SRBXRailChanges.touch(current);
+				}
+			}
 			AppleExtendedRailProtection.restore(world, protectedRoadbeds);
 		}
 		const core = this.getCore(world, [
@@ -1035,6 +1063,16 @@ export class AppleExtendedRailCompat {
 	}
 
 	static breakRail(world: World, core: TileEntityLargeRailCore): void {
+		SRBXRailChanges.remove(core);
+		if (this.isSectionCore(core)) {
+			const group = core.getRailGroupCorePositions();
+			for (let i = 0; i < group.size(); i++) {
+				const p = group.get(i);
+				const member = this.getCore(world, [p[0], p[1], p[2]]);
+				if (member && this.coreKey(member) === this.coreKey(core))
+					SRBXRailChanges.remove(member);
+			}
+		}
 		const records = SRBXRoadbedOwnership.promotions(
 			world.loadedTileEntityList,
 			this.coreKey(core),

@@ -244,7 +244,10 @@ const split = (source) =>
 		},
 	]);
 const property = { autoSplit: true, writeToNBT: () => ({ model: "source" }) };
-const context = { Packages: {} };
+const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
+	Packages: {},
+};
 context.Packages.java = {
 	util: {
 		ArrayList,

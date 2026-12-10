@@ -109,6 +109,7 @@ const helper = {
 	},
 };
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	AppleExtendedRailCompat: helper,
 	Packages: {
 		jp: {

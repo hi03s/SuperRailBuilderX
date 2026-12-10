@@ -49,6 +49,7 @@ const api = {
 	consumeLastRailPositionMoveCores: () => moved,
 };
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	Packages: {
 		java: { util: { WeakHashMap } },
 		jp: {

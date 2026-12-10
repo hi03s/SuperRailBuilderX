@@ -73,22 +73,6 @@ export class SRBXRailProtection {
 		this.remove(core);
 	}
 
-	static getWorldCores(world: World): TileEntityLargeRailCore[] {
-		return SRBXRailProtectionCompat.getWorldCores(world);
-	}
-
-	static getLoadedChunkKeys(world: World): string[] {
-		return SRBXRailProtectionCompat.getLoadedChunkKeys(world);
-	}
-
-	static getCoreChunkKey(core: TileEntityLargeRailCore): string {
-		return SRBXRailProtectionCompat.getCoreChunkKey(core);
-	}
-
-	static serialize(core: TileEntityLargeRailCore): string {
-		return SRBXRailProtectionCompat.serialize(core);
-	}
-
 	static capture(core: TileEntityLargeRailCore): NBTTagCompound | null {
 		const context = SRBXRailProtectionCompat.context(core, false);
 		if (!context) return null;

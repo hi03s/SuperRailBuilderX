@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { AppleExtendedRoadbedPlacement } from "./AppleExtendedRoadbedPlacement";
 import { ArrayList, UUID } from "java.util";
 import { BlockUtil } from "jp.ngt.ngtlib.block";
@@ -258,6 +259,7 @@ export class AppleExtendedSectionPlacementCompat {
 				if (!(core instanceof TileEntityLargeRailSectionCore))
 					return false;
 				created.push(core);
+				SRBXRailChanges.touch(core);
 				const nbt: NBTTagCompound = new NBTTagCompound();
 				nbt.setInteger("x", owner[0]);
 				nbt.setInteger("y", owner[1]);

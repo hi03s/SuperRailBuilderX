@@ -27,7 +27,12 @@ const helper = {
 		return "ok";
 	},
 };
+const protectionTouches = [];
 const context = {
+	SRBXRailChanges: {
+		touch: (core) => protectionTouches.push(core),
+		remove() {},
+	},
 	AppleExtendedRailCompat: helper,
 	Packages: {
 		jp: {
@@ -139,6 +144,10 @@ const target = {
 };
 const result = tools.applyRailCants(world, [target]);
 assert.equal(result.status, "ok");
+assert(
+	protectionTouches.includes(source) && protectionTouches.includes(neighbor),
+	"selected and adjacent edited rails recorded for protection",
+);
 assert.equal(
 	source.positions[0].cantEdge,
 	5,

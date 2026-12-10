@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import {
 	TileEntityLargeRailCore,
@@ -341,6 +342,7 @@ export class AppleExtendedRailMoveCompat {
 				for (let j = 0; j < subRails.length; j++)
 					member.addSubRail(this.cloneProperty(subRails[j]));
 				member.markDirty();
+				SRBXRailChanges.touch(member);
 				member.sendPacket();
 				const memberPos = member.getPos();
 				this.updated.push([

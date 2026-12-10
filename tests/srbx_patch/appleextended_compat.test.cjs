@@ -82,8 +82,15 @@ class Thread {
 	}
 }
 const messages = [];
+const protectionTouches = [];
 let scheduled = false;
 const context = {
+	SRBXRailChanges: {
+		touch(core) {
+			protectionTouches.push(core);
+		},
+		remove() {},
+	},
 	AppleExtendedRoadbedPlacement: { hasExisting: () => false },
 	AppleExtendedSectionPlacementCompat: { plan: () => null },
 	RTMX_COMPAT_TARGETS: {},
@@ -479,7 +486,7 @@ const core = {
 helper.coreKey = () => "created";
 helper.isSectionCore = () => true;
 let cores = [null, core];
-helper.getCore = () => cores.shift();
+helper.getCore = () => (cores.length > 1 ? cores.shift() : cores[0]);
 const player = { field_71075_bZ: { field_75098_d: true } };
 assert.strictEqual(
 	helper.createFromPositions(world, player, positions, {}).key,
@@ -489,6 +496,10 @@ assert(
 	messages.some((message) =>
 		message.includes("creation confirmed: apiResult=false"),
 	),
+);
+assert(
+	protectionTouches.includes(core),
+	"AE native generated core recorded for protection",
 );
 for (const pair of [
 	[null, null],

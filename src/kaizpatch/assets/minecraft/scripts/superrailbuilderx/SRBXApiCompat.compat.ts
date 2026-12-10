@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { SRBXRailDelete } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXServerModelLookup } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXServerModelLookup";
 import {
@@ -291,6 +292,7 @@ export class SRBXApiCompat {
 	}
 
 	private static sendRailCorePacket(core: TileEntityLargeRailCore): void {
+		SRBXRailChanges.touch(core);
 		const nbt = new NBTTagCompound(),
 			positions = this.getEditableRailPositions(core);
 		if (!positions || positions.length < 2) return;
@@ -483,6 +485,7 @@ export class SRBXApiCompat {
 	}
 
 	private static markCoreDirty(core: TileEntityLargeRailCore): void {
+		SRBXRailChanges.touch(core);
 		core.markDirty();
 	}
 
@@ -2123,6 +2126,61 @@ export class SRBXApiCompat {
 		);
 	}
 
+	private static createTrackedNativeRail(
+		world: net.minecraft.world.World,
+		positions: RailPosition[],
+		property: RailProperty,
+	): boolean {
+		const owners = [positions[0], positions[1]];
+		if (property.autoSplit) {
+			// Native placement can reverse endpoints to start at the lower end.
+			// Both plans stay within this operation's rail; neither scans the world.
+			for (let direction = 0; direction < 2; direction++) {
+				const source = new RailMapBasic(
+					positions[direction],
+					positions[1 - direction],
+					RailMapBasic.fixRTMRailMapVersionCurrent,
+				);
+				const sections =
+					Packages.jp.kaiz.kaizpatch.rtm.rail.util.RailChunkSectioner.split(
+						source,
+					);
+				for (let i = 0; i < sections.size(); i++)
+					owners.push(sections.get(i).getStartRP());
+			}
+		}
+		const before = owners.map((p) =>
+			this.getRailCoreAt(world, p.blockX, p.blockY, p.blockZ),
+		);
+		try {
+			const root = positions[0];
+			return BlockMarker.createRail(
+				world,
+				root.blockX,
+				root.blockY,
+				root.blockZ,
+				this.toJavaList(positions),
+				property,
+				true,
+				true,
+			);
+		} finally {
+			for (let i = 0; i < owners.length; i++) {
+				const p = owners[i];
+				const core = this.getRailCoreAt(
+					world,
+					p.blockX,
+					p.blockY,
+					p.blockZ,
+				);
+				if (core && core !== before[i]) {
+					if (before[i]) SRBXRailChanges.remove(before[i]!);
+					SRBXRailChanges.touch(core);
+				}
+			}
+		}
+	}
+
 	private static createNormalRail(
 		core: TileEntityLargeRailCore,
 		positions: RailPosition[],
@@ -2236,15 +2294,10 @@ export class SRBXApiCompat {
 			}
 			let restored = false;
 			try {
-				restored = BlockMarker.createRail(
+				restored = this.createTrackedNativeRail(
 					world,
-					originalPositions[0].blockX,
-					originalPositions[0].blockY,
-					originalPositions[0].blockZ,
-					this.toJavaList(originalPositions),
+					originalPositions,
 					property,
-					true,
-					true,
 				);
 			} catch (error) {
 				NGTLog.debug(
@@ -2332,16 +2385,7 @@ export class SRBXApiCompat {
 						movedPositions,
 						property,
 					)
-				: BlockMarker.createRail(
-						world,
-						movedPositions[0].blockX,
-						movedPositions[0].blockY,
-						movedPositions[0].blockZ,
-						this.toJavaList(movedPositions),
-						property,
-						true,
-						true,
-					);
+				: this.createTrackedNativeRail(world, movedPositions, property);
 		} catch (error) {
 			NGTLog.debug(
 				`[SuperRailBuilderX RailPosition] sectioned rail rebuild exception: ${error}`,
@@ -2350,15 +2394,10 @@ export class SRBXApiCompat {
 		if (!created) {
 			let restored = false;
 			try {
-				restored = BlockMarker.createRail(
+				restored = this.createTrackedNativeRail(
 					world,
-					originalPositions[0].blockX,
-					originalPositions[0].blockY,
-					originalPositions[0].blockZ,
-					this.toJavaList(originalPositions),
+					originalPositions,
 					property,
-					true,
-					true,
 				);
 			} catch (error) {
 				NGTLog.debug(
@@ -2822,6 +2861,7 @@ export class SRBXApiCompat {
 	}
 
 	private static breakOwnedRail(core: TileEntityLargeRailCore): void {
+		SRBXRailChanges.remove(core);
 		const world = this.getCoreWorld(core);
 		const records = SRBXRoadbedOwnership.promotions(
 			world.loadedTileEntityList as java.util.List<unknown>,
@@ -2844,6 +2884,9 @@ export class SRBXApiCompat {
 			)
 				owned.push(tile);
 		}
+		for (let i = 0; i < owned.length; i++)
+			if (owned[i] instanceof TileEntityLargeRailCore)
+				SRBXRailChanges.remove(owned[i] as TileEntityLargeRailCore);
 		core.breakLogicalRail();
 		let staleRoadbeds = 0;
 		for (let i = 0; i < owned.length; i++) {
@@ -5828,6 +5871,8 @@ export class SRBXApiCompat {
 					const restored = world.getTileEntity(p[0], p[1], p[2]);
 					if (restored && saved.nbt) {
 						restored.readFromNBT(saved.nbt);
+						if (restored instanceof TileEntityLargeRailCore)
+							SRBXRailChanges.touch(restored);
 						restored.markDirty();
 					}
 					world.markBlockForUpdate(p[0], p[1], p[2]);

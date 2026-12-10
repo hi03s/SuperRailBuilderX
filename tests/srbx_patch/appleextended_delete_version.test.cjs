@@ -22,7 +22,7 @@ function bridge(file, names, context) {
 				target: ts.ScriptTarget.ES5,
 			},
 		}).outputText,
-		{ exports, ...context },
+		{ exports, SRBXRailChanges: { touch() {}, remove() {} }, ...context },
 	);
 	return exports.Bridge;
 }

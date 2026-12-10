@@ -52,6 +52,7 @@ class RailMap {
 }
 const map = new RailMap();
 const context = vm.createContext({
+	SRBXRailChanges: { touch() {}, remove() {} },
 	exports: {},
 	TileEntityLargeRailSwitchCore: SwitchCore,
 	TileEntityLargeRailCore: SwitchCore,

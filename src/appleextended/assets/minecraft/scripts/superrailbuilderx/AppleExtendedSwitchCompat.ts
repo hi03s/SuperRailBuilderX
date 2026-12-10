@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { AppleExtendedRoadbedPlacement } from "./AppleExtendedRoadbedPlacement";
 import { ArrayList } from "java.util";
 import { BlockUtil } from "jp.ngt.ngtlib.block";
@@ -293,6 +294,7 @@ export class AppleExtendedSwitchCompat {
 					promotions[i],
 				);
 			core.onBlockChanged();
+			SRBXRailChanges.touch(core);
 			core.sendPacket();
 			NGTLog.debug(
 				`[SuperRailBuilderX AE] switch initialized: root=${root.blockX},${root.blockY},${root.blockZ}, positions=${positions.length}, version=${maker.fixRTMRailMapVersion}`,

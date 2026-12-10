@@ -30,6 +30,7 @@ class Maker {
 	}
 }
 const context = vm.createContext({
+	SRBXRailChanges: { touch() {}, remove() {} },
 	RTMX_COMPAT_TARGETS: {},
 	Packages: {
 		java: {

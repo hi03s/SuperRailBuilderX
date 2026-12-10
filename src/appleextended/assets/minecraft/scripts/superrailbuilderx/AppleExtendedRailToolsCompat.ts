@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { SRBXRailDelete } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailDelete";
 import { SRBXFreeEndpointPolicy as SRBXRailBoundary } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXFreeEndpointPolicy";
 import { validateCrossoverPlan } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXCrossoverValidation";
@@ -165,6 +166,7 @@ export class AppleExtendedRailToolsCompat {
 				member.createRailMap();
 				if (world.isRemote) member.shouldRerenderRail = true;
 				member.markDirty();
+				SRBXRailChanges.touch(member);
 				member.sendPacket();
 				updated.push(this.corePos(member));
 			}
@@ -175,6 +177,7 @@ export class AppleExtendedRailToolsCompat {
 		core.createRailMap();
 		if (world.isRemote) core.shouldRerenderRail = true;
 		core.markDirty();
+		SRBXRailChanges.touch(core);
 		core.sendPacket();
 		this.refreshRoadbedCache(world, core);
 		return [this.corePos(core)];
@@ -475,6 +478,7 @@ export class AppleExtendedRailToolsCompat {
 			for (let i = 0; i < record.subRails.length; i++)
 				core.addSubRail(record.subRails[i]);
 			core.markDirty();
+			SRBXRailChanges.touch(core);
 			core.sendPacket();
 		}
 		return created;
@@ -872,6 +876,7 @@ export class AppleExtendedRailToolsCompat {
 				for (const subRail of record.subRails)
 					replacement.addSubRail(subRail);
 				replacement.markDirty();
+				SRBXRailChanges.touch(replacement);
 				replacement.sendPacket();
 			}
 		} catch (error) {
@@ -1975,6 +1980,7 @@ export class AppleExtendedRailToolsCompat {
 					core.addSubRail(sub);
 				}
 				core.markDirty();
+				SRBXRailChanges.touch(core);
 				core.sendPacket();
 			}
 			return created;

@@ -4,7 +4,6 @@ import { ProtectionManager } from "jp.ngt.ngtlib.protection";
 import { TileEntityLargeRailCore } from "jp.ngt.rtm.rail";
 import { NBTTagCompound } from "net.minecraft.nbt";
 import { World } from "net.minecraft.world";
-import { ChunkProviderServer } from "net.minecraft.world.gen";
 
 export class SRBXRailProtectionCompat {
 	static context(
@@ -14,8 +13,11 @@ export class SRBXRailProtectionCompat {
 		if (!core) return null;
 		const world = core.getWorld();
 		if (!world || world.isRemote) return null;
-		const current = world.getTileEntity(core.getPos()) as unknown;
-		if (!allowRemoved && current !== core) return null;
+		if (!allowRemoved) {
+			if (!world.isBlockLoaded(core.getPos())) return null;
+			if ((world.getTileEntity(core.getPos()) as unknown) !== core)
+				return null;
+		}
 		return {
 			name: `TileEntity:${core.getPos().toString()}`,
 			dimension: world.provider.getDimension(),
@@ -34,45 +36,6 @@ export class SRBXRailProtectionCompat {
 			name: `TileEntity:${core.getPos().toString()}`,
 			dimension: world.provider.getDimension(),
 		};
-	}
-
-	static getWorldCores(world: World): TileEntityLargeRailCore[] {
-		const result: TileEntityLargeRailCore[] = [];
-		if (!world || world.isRemote) return result;
-		const iterator = world.loadedTileEntityList.iterator();
-		while (iterator.hasNext()) {
-			const tile = iterator.next();
-			if (
-				tile instanceof TileEntityLargeRailCore &&
-				this.context(tile, false)
-			)
-				result.push(tile);
-		}
-		return result;
-	}
-
-	static getLoadedChunkKeys(world: World): string[] {
-		const result: string[] = [];
-		if (!world || world.isRemote) return result;
-		const provider = world.getChunkProvider();
-		if (!(provider instanceof ChunkProviderServer))
-			throw new Error("SRBX server chunk provider unavailable");
-		const iterator = provider.getLoadedChunks().iterator();
-		while (iterator.hasNext()) {
-			const chunk = iterator.next() as net.minecraft.world.chunk.Chunk;
-			result.push(`${chunk.x},${chunk.z}`);
-		}
-		return result;
-	}
-
-	static getCoreChunkKey(core: TileEntityLargeRailCore): string {
-		return `${core.getPos().getX() >> 4},${core.getPos().getZ() >> 4}`;
-	}
-
-	static serialize(core: TileEntityLargeRailCore): string {
-		const data = new NBTTagCompound();
-		core.writeToNBT(data);
-		return String(data.toString());
 	}
 
 	static read(name: string): NBTTagCompound | null {

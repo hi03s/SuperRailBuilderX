@@ -317,6 +317,7 @@ function bridge(file, context, name = "createRailDeleteRecord") {
 		).outputText,
 		{
 			exports,
+			SRBXRailChanges: { touch() {}, remove() {} },
 			RailMapBasic: { fixRTMRailMapVersionCurrent: 1 },
 			...context,
 		},

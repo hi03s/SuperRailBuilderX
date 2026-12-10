@@ -119,6 +119,7 @@ const core = {
 	sendPacket() {},
 };
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	AppleExtendedRoadbedPlacement: { place() {} },
 	AppleExtendedRailCompat: {
 		getLogicalPositions: (member) => member.positions,

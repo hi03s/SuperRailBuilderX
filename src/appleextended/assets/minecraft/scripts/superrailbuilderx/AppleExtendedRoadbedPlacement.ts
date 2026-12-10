@@ -1,3 +1,4 @@
+import { SRBXRailChanges } from "@common/assets/minecraft/scripts/superrailbuilderx/SRBXRailChanges";
 import { BlockUtil } from "jp.ngt.ngtlib.block";
 import { NGTLog } from "jp.ngt.ngtlib.io";
 import { RTMRail } from "jp.ngt.rtm";
@@ -272,6 +273,7 @@ export class AppleExtendedRoadbedPlacement {
 					promotion,
 				);
 			core.markDirty();
+			SRBXRailChanges.touch(core);
 			core.sendPacket();
 			success = true;
 			return true;

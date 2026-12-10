@@ -100,6 +100,7 @@ class MapBasic {
 const split = (map) =>
 	list([map.start, map.end].map((owner) => ({ getStartRP: () => owner })));
 const context = {
+	SRBXRailChanges: { touch() {}, remove() {} },
 	AppleExtendedSectionPlacementCompat: { plan: () => null },
 	Packages: {
 		jp: {
