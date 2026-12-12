@@ -13,6 +13,8 @@
 
 ## 作業中
 
+- 2026-12-12 ローカルCodex: 優先確認事項の確認済み整理、v1.1.1更新・検証・リリースDraft準備と、Actions起動後に作業なしへ戻す運用変更を行う。
+
 - 2026-12-09 ローカルCodex: **Actions起動済み・開発者の手動Publish報告待ち**。対象タグ`v1.1.0`。[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.0)。起動確認後は生成待ち・進捗取得・Draft/Assets確認を行わず停止する。開始記録`64f588c`。
 
 ## 優先確認事項
