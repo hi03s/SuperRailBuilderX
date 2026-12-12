@@ -1,5 +1,14 @@
 # 2026年12月の作業履歴
 
+## 2026-12-12 ローカルCodex: Kaizカント道床同期の取りこぼし対策と走査範囲の限定
+
+- 開始記録0e78d53をpush後、Kaiz未解決/AE問題なしの実機報告を調査。提出ログに今回のカント診断はなく、個別環境の原因は未確定。旧Kaiz処理がworld.loadedTileEntityListだけを対象にしており、チャンクに存在しても一覧に載らない道床を拾えない経路を確認した。AEは確認済みとして実装を変更しない。
+- KaizのrefreshRoadbedCacheだけを変更。対象コアの物理mapとSectionの論理mapを約1m刻みで辿り、道床幅/余白を含む沿線のロード済みチャンクを参照する。chunkTileEntityMapのコピーから所有論理キーが一致する道床だけを更新。クライアントはmarkBlockRangeForRenderUpdate、サーバーは従来の更新通知を使う。
+- 開発者から旧全レール走査のような負荷を懸念する質問があり、全ワールド一覧・全レールNBT・KaizのgetRailBlockList再構築を使わない実装へ整理。1回内のチャンク重複排除と、同じキー/形状/カント/モデルの直近200ms再処理抑制を追加。状態が変わった適用/Undoは即更新し、250ms/750msの既存通知再試行を維持。WeakHashMapの各ワールドに直近1件だけ保持する。
+- 負荷は対象線形の長さ/幅/沿線チャンク密度/論理レール数に依存し、無負荷や実機改善を断定しない。height cache refreshedにside/key/chunks/inspected/refreshed/unloaded/elapsed_msを出す。例外ガードは維持。Mod/JAR・SRBXPatch・稼働サーバーは変更していない。
+- cant_roadbed_refresh回帰で、Kaizの全一覧/getRailBlockList参照を禁止した状態で一覧外の道床を更新、未ロード要求抑止、同一チャンクの重複処理抑制、Section物理/論理map、別レール保持、同一状態の再処理抑制、Undo即時更新を確認。AE既存回帰も維持。全4build/21テスト群（既存JDK8指定）成功。最終のモデル/道床高さの重複判定追加後も4build/Kaiz関連回帰成功。型生成は既知制約のため既存生成済み型を使う。
+- 変更分Prettier/差分確認、開発ZIP175ファイル/443454 bytes・318 include・全件dist/同梱readme一致・不要編集データなしを確認。リリース候補は未変更。Kaiz修正版の実機は未確認で、本人/観察者・通常/Section/隣接・適用/Undoと操作時間を確認し、新しい両側ログを依頼。[現在の仕様・負荷と再確認手順](../research/cant-curve-rendering.md)。
+
 ## 2026-12-10 ローカルCodex: 生成終端の道床残留を予防し旧生成物のSRBX撤去を補完
 
 - 開始記録8e5c28cをpush後、端部の生成・所有先・標準破壊を調査。取得済みKaizPatchX 1.10.4/AE v2.5.4の実JARをjavapで確認。標準の道床/破壊候補は長さ×4の整数サンプルで、SRBXの約0.01m内側の端部候補がその範囲外に出る場合も空気へ通常道床を追加していた。コアだけ消える経路を特定したが、報告された個別線形/モデルとの実機照合は未実施。

@@ -73,7 +73,25 @@ for (const target of ["kaizpatch", "appleextended"])
 			c = new Base(foreign, 2),
 			missing = new Base(null, 3),
 			unloaded = new Base(null, 99);
+		const chunkOnly = new Base(core, 4);
 		const tiles = [a, b, c, missing, unloaded, {}];
+		const chunkTiles = tiles.concat([chunkOnly]);
+		let now = 1000,
+			chunkReads = 0;
+		const map = {
+			getLength: () => 100,
+			getRailPos: (n, i) => [0.5, (100 * i) / n],
+			getRailBlockList: () => {
+				throw Error(
+					"Native quadratic block list must not run in refresh",
+				);
+			},
+		};
+		core.getAllRailMaps = () => [map];
+		core.getProperty = () => ({
+			getModelSet: () => ({ getConfig: () => ({ ballastWidth: 3 }) }),
+		});
+		core.getLogicalRailPositions = () => [{}, {}];
 		const world = {
 			isRemote: remote,
 			loadedTileEntityList: {
@@ -83,11 +101,41 @@ for (const target of ["kaizpatch", "appleextended"])
 			blockExists: (x) => x !== 99,
 			isBlockLoaded: (p) => p.x !== 99,
 			markBlockForUpdate: (...p) => marks.push(p),
+			markBlockRangeForRenderUpdate: (...p) => marks.push(p),
+			getChunkProvider: () => ({
+				chunkExists: (x, z) => x === 0 && z === 0,
+				provideChunk: (x, z) => {
+					assert(
+						x === 0 && z === 0,
+						"Never provide an unloaded chunk",
+					);
+					chunkReads++;
+					return {
+						chunkTileEntityMap: {
+							values: () => ({
+								toArray: () => chunkTiles.slice(),
+							}),
+						},
+					};
+				},
+			}),
 			getBlockState: () => ({}),
 			notifyBlockUpdate: (p) => marks.push(p),
 		};
+		if (target === "kaizpatch")
+			Object.defineProperty(world, "loadedTileEntityList", {
+				get() {
+					throw Error("World-wide tile scan forbidden");
+				},
+			});
 		const context = {
 			exports: {},
+			System: { currentTimeMillis: () => now },
+			RailMapBasic: class {
+				constructor() {
+					Object.assign(this, map);
+				}
+			},
 			TileEntityLargeRailBase: Base,
 			AppleExtendedRailCompat: { coreKey: (c) => c.key },
 			BlockPos: class {
@@ -103,6 +151,17 @@ for (const target of ["kaizpatch", "appleextended"])
 				: "appleextended/assets/minecraft/scripts/superrailbuilderx/AppleExtendedRailToolsCompat.ts";
 		const api = method(file, "refreshRoadbedCache", context);
 		api.getRailPositionCandidateKey = (c) => c.key;
+		api.getEditableRailPositions = (c) => [{ cantEdge: c.cant }];
+		api.isSectionCore = (c) => !!c.section;
+		api.roadbedCacheRefreshes = {
+			value: null,
+			get() {
+				return this.value;
+			},
+			put(_w, value) {
+				this.value = value;
+			},
+		};
 		api.refreshRoadbedCache(world, core);
 		assert.equal(a.heights()[0], 8);
 		assert.equal(b.heights()[0], 8);
@@ -112,11 +171,45 @@ for (const target of ["kaizpatch", "appleextended"])
 			"Unrelated crossing roadbed stays cached",
 		);
 		assert.equal(a.finishSetupBlockBounds, true);
-		assert.equal(marks.length, 2);
-		assert.equal(logs.length, 0);
+		assert.equal(marks.length, target === "kaizpatch" ? 3 : 2);
+		assert.equal(
+			chunkOnly.heights()[0],
+			target === "kaizpatch" ? 8 : 0,
+			"Non-listed roadbed must be found in its chunk",
+		);
+		assert.equal(logs.length, target === "kaizpatch" ? 1 : 0);
+		if (target === "kaizpatch") {
+			assert.equal(
+				chunkReads,
+				1,
+				"Long rail corridor visits each loaded chunk once",
+			);
+			const count = marks.length;
+			api.refreshRoadbedCache(world, core);
+			assert.equal(
+				marks.length,
+				count,
+				"Repeated same profile in the same frame is coalesced",
+			);
+		}
 		core.cant = 0;
 		api.refreshRoadbedCache(world, core);
-		assert.equal(a.heights()[0], 0, "Undo recomputes heights");
+		assert.equal(
+			a.heights()[0],
+			0,
+			"Undo recomputes heights even within the coalescing window",
+		);
+		if (target === "kaizpatch") {
+			core.section = true;
+			now += 250;
+			const reads = chunkReads;
+			api.refreshRoadbedCache(world, core);
+			assert.equal(
+				chunkReads,
+				reads + 1,
+				"Logical and physical section maps share a deduplicated chunk set",
+			);
+		}
 		Base.class.getDeclaredField = () => {
 			throw Error("unsupported layout");
 		};

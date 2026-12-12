@@ -34,7 +34,8 @@ import {
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { Block } from "net.minecraft.block";
 import { NBTBase, NBTTagCompound } from "net.minecraft.nbt";
-import { ArrayList } from "java.util";
+import { ArrayList, WeakHashMap } from "java.util";
+import { System } from "java.lang";
 
 type RailSectionCore = TileEntityLargeRailCore & {
 	fixRTMRailMapVersion: number;
@@ -1255,6 +1256,10 @@ export class SRBXApiCompat {
 			core.zCoord,
 		);
 	}
+	private static roadbedCacheRefreshes: WeakHashMap<
+		net.minecraft.world.World,
+		{ signature: string; at: number }
+	> | null = null;
 	private static refreshRoadbedCache(
 		world: net.minecraft.world.World,
 		core: TileEntityLargeRailCore,
@@ -1266,24 +1271,148 @@ export class SRBXApiCompat {
 			heights.setAccessible(true);
 			ready.setAccessible(true);
 			const key = this.getRailPositionCandidateKey(core);
-			const tiles = world.loadedTileEntityList as java.util.List<unknown>;
-			for (let i = 0; i < tiles.size(); i++) {
-				const tile = tiles.get(i);
-				if (!(tile instanceof TileEntityLargeRailBase)) continue;
+			const started = System.currentTimeMillis();
+			const property = core.getProperty();
+			const positions = this.getEditableRailPositions(core);
+			let signature =
+				key + ":" + property.railModel + ":" + property.blockHeight;
+			for (let i = 0; i < positions.length; i++) {
+				const p = positions[i];
+				signature +=
+					":" +
+					[
+						p.posX,
+						p.posY,
+						p.posZ,
+						p.anchorYaw,
+						p.anchorPitch,
+						p.anchorLengthHorizontal,
+						p.anchorLengthVertical,
+						p.cantEdge,
+						p.cantCenter,
+						p.cantRandom,
+					].join(",");
+			}
+			const cache =
+				this.roadbedCacheRefreshes ||
+				(this.roadbedCacheRefreshes = new WeakHashMap());
+			const previous = cache.get(world);
+			if (
+				previous &&
+				previous.signature === signature &&
+				started - previous.at < 200
+			)
+				return;
+			const maps: RailMap[] = [];
+			const physical = core.getAllRailMaps();
+			if (physical)
+				for (let i = 0; i < physical.length; i++)
+					if (physical[i]) maps.push(physical[i]);
+			if (this.isSectionCore(core)) {
+				const logical = core.getLogicalRailPositions();
+				if (logical && logical.length >= 2)
+					maps.push(
+						new RailMapBasic(
+							logical[0],
+							logical[1],
+							core.fixRTMRailMapVersion,
+						),
+					);
+			}
+			const propertyWithModel = property as unknown as {
+				getModelSet(): { getConfig(): { ballastWidth: number } };
+			};
+			const margin = Math.max(
+				2,
+				Math.ceil(
+					propertyWithModel.getModelSet().getConfig().ballastWidth /
+						2,
+				) + 2,
+			);
+			const chunks: { [position: string]: boolean } = {};
+			const provider = world.getChunkProvider();
+			let inspected = 0,
+				refreshed = 0,
+				unloaded = 0,
+				visitedChunks = 0;
+			const refresh = (tile: unknown) => {
+				inspected++;
+				if (!(tile instanceof TileEntityLargeRailBase)) return;
 				const start = tile.getStartPoint();
 				if (
 					!start ||
 					start.length !== 3 ||
 					!world.blockExists(start[0], start[1], start[2])
-				)
-					continue;
+				) {
+					unloaded++;
+					return;
+				}
 				const owner = tile.getRailCore();
 				if (!owner || this.getRailPositionCandidateKey(owner) !== key)
-					continue;
+					return;
 				heights.set(tile, null);
 				ready.setBoolean(tile, true);
-				world.markBlockForUpdate(tile.xCoord, tile.yCoord, tile.zCoord);
+				if (world.isRemote)
+					world.markBlockRangeForRenderUpdate(
+						tile.xCoord,
+						tile.yCoord,
+						tile.zCoord,
+						tile.xCoord,
+						tile.yCoord,
+						tile.zCoord,
+					);
+				else
+					world.markBlockForUpdate(
+						tile.xCoord,
+						tile.yCoord,
+						tile.zCoord,
+					);
+				refreshed++;
+			};
+			// Sample only this rail's path and inspect the intersecting loaded chunks.
+			// Do not use native getRailBlockList here: Kaiz rebuilds that list with
+			// quadratic duplicate checks, and this function also runs during rendering.
+			for (let m = 0; m < maps.length; m++) {
+				const split = Math.max(1, Math.ceil(maps[m].getLength()));
+				let previousPoint = maps[m].getRailPos(split, 0);
+				for (let i = 0; i <= split; i++) {
+					const p = maps[m].getRailPos(split, i);
+					const minX = Math.floor(
+							(Math.min(previousPoint[1], p[1]) - margin) / 16,
+						),
+						maxX = Math.floor(
+							(Math.max(previousPoint[1], p[1]) + margin) / 16,
+						);
+					const minZ = Math.floor(
+							(Math.min(previousPoint[0], p[0]) - margin) / 16,
+						),
+						maxZ = Math.floor(
+							(Math.max(previousPoint[0], p[0]) + margin) / 16,
+						);
+					previousPoint = p;
+					for (let x = minX; x <= maxX; x++)
+						for (let z = minZ; z <= maxZ; z++) {
+							const chunkKey = x + "," + z;
+							if (chunks[chunkKey]) continue;
+							chunks[chunkKey] = true;
+							if (!provider.chunkExists(x, z)) {
+								unloaded++;
+								continue;
+							}
+							visitedChunks++;
+							const tiles = provider
+								.provideChunk(x, z)
+								.chunkTileEntityMap.values()
+								.toArray();
+							for (let t = 0; t < tiles.length; t++)
+								refresh(tiles[t]);
+						}
+				}
 			}
+			cache.put(world, { signature, at: System.currentTimeMillis() });
+			NGTLog.debug(
+				`[SuperRailBuilderX roadbed] height cache refreshed: target=kaizpatch, side=${world.isRemote ? "client" : "server"}, key=${key}, chunks=${visitedChunks}, inspected=${inspected}, refreshed=${refreshed}, unloaded=${unloaded}, elapsed_ms=${System.currentTimeMillis() - started}`,
+			);
 		} catch (error) {
 			NGTLog.debug(
 				`[SuperRailBuilderX roadbed] height cache refresh failed: ${error}`,
