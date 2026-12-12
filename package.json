@@ -19,7 +19,7 @@
 		"test:transition-curve": "node tests/srbx_patch/transition_curve.test.cjs",
 		"test:tool-refinements": "node tests/srbx_patch/tool_refinements.test.cjs",
 		"test:endpoint-slide": "node tests/srbx_patch/endpoint_slide.test.cjs",
-		"test:rail-protection": "node tests/srbx_patch/rail_protection.test.cjs && node tests/srbx_patch/rail_protection_session.test.cjs",
+		"test:rail-protection": "node tests/srbx_patch/rail_protection.test.cjs && node tests/srbx_patch/rail_protection_session.test.cjs && node tests/srbx_patch/rail_protection_scope.test.cjs",
 		"test:rail-patch": "node tests/srbx_patch/patch_source.test.cjs",
 		"test:runtime-dispatch": "node tests/srbx_patch/runtime_dispatch.test.cjs",
 		"test:dedicated-server": "node tests/srbx_patch/dedicated_server_interop.test.cjs",

@@ -7,25 +7,36 @@ export type RailChanges = {
 
 /** Explicit writes from the current server operation, never a world observer. */
 export class SRBXRailChanges {
-	private static batches: RailChanges[] = [];
+	// RTMX includes this library both globally and inside compat loader functions.
+	// Those class copies must share one request stack in this script engine.
+	// Never store this in JVM-wide properties: other engines/worlds are isolated.
+	private static state = (() => {
+		const scope = Function("return this")() as {
+			__superRailBuilderXRailChanges_v1?: { batches: RailChanges[] };
+		};
+		return (
+			scope.__superRailBuilderXRailChanges_v1 ||
+			(scope.__superRailBuilderXRailChanges_v1 = { batches: [] })
+		);
+	})();
 
 	static begin(): void {
-		this.batches.push({ changed: [], removed: [] });
+		this.state.batches.push({ changed: [], removed: [] });
 	}
 
 	static touch(core: TileEntityLargeRailCore): void {
-		const batch = this.batches[this.batches.length - 1];
+		const batch = this.state.batches[this.state.batches.length - 1];
 		if (batch && core && batch.changed.indexOf(core) < 0)
 			batch.changed.push(core);
 	}
 
 	static remove(core: TileEntityLargeRailCore): void {
-		const batch = this.batches[this.batches.length - 1];
+		const batch = this.state.batches[this.state.batches.length - 1];
 		if (batch && core && batch.removed.indexOf(core) < 0)
 			batch.removed.push(core);
 	}
 
 	static finish(): RailChanges {
-		return this.batches.pop() || { changed: [], removed: [] };
+		return this.state.batches.pop() || { changed: [], removed: [] };
 	}
 }
