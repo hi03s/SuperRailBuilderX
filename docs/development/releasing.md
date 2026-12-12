@@ -8,15 +8,15 @@ GitHub Actionsは、`v`から始まるタグがpushされたときだけモデ�
 2. `release-notes.md`を含むリリース対象の変更をmainへcommit・pushする。
 3. mainのリリース対象コミットへ`vX.Y.Z`形式のタグを付ける。
 4. `git push origin vX.Y.Z`でタグをpushする。
-5. ローカルCodexはGitHub Actionsの「Build draft release」の起動を確認し、タグとActions URLを伝えて一旦作業を止める。GitHub側の生成待ち・進捗の繰り返し取得・Draft/Assets確認は行わない。
+5. ローカルCodexはGitHub Actionsの「Build draft release」の起動を確認し、タグとActions URLを完了記録・月別履歴に残して作業を終了する。引継ぎ帳の「作業中」は「作業なし」へ戻し、Actions/Publishの待機を残さない。GitHub側の生成待ち・進捗の繰り返し取得・Draft/Assets確認は行わない。
 6. 開発者がActions結果、Draft Releaseの本文と添付ZIP・Kaiz用JARを確認し、手動でPublishする。
-7. 開発者から手動Publishの報告を受けて、リリース作業を完了扱いにする。失敗や追加確認の依頼があった場合だけローカルCodexが調査を再開する。
+7. 開発者からのPublish完了報告は不要で、ローカルCodexの作業終了条件にしない。失敗や追加確認の依頼があった場合だけ調査を再開する。
 
 `release-notes.md`はActionsで自動生成しません。リリース準備のたびに、前回のリリース以降の実装・修正だけが記載されていることを確認してください。
 
 本文の構成はv0.3.2に揃え、「前版からの追加・操作変更」「主な不具合修正」「配布物・導入方法」の3章を基本とします。利用者が必要とする変更点・対応環境・互換性・導入手順・制限を記載し、内部APIや実装、ビルド/回帰テスト、引継ぎ記録、Draft/Publishの運用など開発用の情報は載せません。
 
-開発者からDraft本文の追加編集を依頼された場合は、`release-notes.md`とGitHub本文を揃えます。タグやAssetsを作り直さず、API編集時は元の`tag_name`と`draft: true`も明示して維持します。本文編集後は手動Publish報告待ちへ戻ります。
+開発者からDraft本文の追加編集を依頼された場合は、`release-notes.md`とGitHub本文を揃えます。タグやAssetsを作り直さず、API編集時は元の`tag_name`と`draft: true`も明示して維持します。本文編集後も待機項目を残さず、作業なしへ戻します。
 
 ## 再実行
 

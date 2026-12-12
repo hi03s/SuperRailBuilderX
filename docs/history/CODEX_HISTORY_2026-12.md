@@ -1,5 +1,14 @@
 # 2026年12月の作業履歴
 
+## 2026-12-12 ローカルCodex: 確認事項を完了へ整理し1.1.1のDraft生成を準備
+
+- 開始記録d72c8caをpush後、開発者の「優先確認事項を確認済み、1.1.1へ更新、Draftまで作成」という指示を反映。マルチプレイ撤去の保存端点照合、87秒停止/全走査廃止後の生成・保護、Kaiz/AEのカント道床同期、終端道床残留をすべて確認済みとして引継ぎの残件から削除した。個別の実機操作をCodexが追加実施したという扱いにはせず、開発者の確認済み指示を根拠とする。各調査資料にも過去の未確認記述の扱いを追記した。
+- package.json/rtmx.json、各ツールVERSION、SRBXVersionGuard、トップREADME/同梱readmeを1.1.1へ統一。protocolは6を維持し、両側を同一1.1.1へ更新する案内へ整理。release-notesは1.1.0以降の撤去・自動保護の負荷軽減・内部エラー・カント道床同期・終端道床残留の修正だけに更新。任意Kaiz用パッチはv1.0のまま、AE v2.5.4+専用/NGTOBuilder2 2.3.2/既存の制限を維持した。
+- 開発者はPublish完了を報告しないという新指示に従い、AGENTS.mdとリリース手順を更新。タグpushとActions起動確認でCodex作業を終了し、生成待ち・進捗取得・Draft/Assets確認をしない。引継ぎは作業なしへ戻し、旧v1.1.0のPublish待機も削除。公開そのものは開発者の手動操作で、失敗/追加確認を依頼された場合だけ再開する。
+- pnpm build全4ターゲット、全21テスト群（JDK8/Nashorn含む）、変更分整形・差分確認が成功。型生成は既知のJitPack制約により再試行せず、既存型を使用。任意パッチのJavaソースは未変更で、Pythonが通常PATHにないためmod/build.pyと同じ固定依存をハッシュ照合し、既存JDK8でコンパイル/実Kaiz JARのbytecode・動作試験を行い、配布クラスだけを同じ構成のJARへ格納した。生成JARを優先するクラスパスでも-Xverify:allの試験が成功。Actions側は従来どおり正規mod/build.pyを実行する。
+- 開発用SuperRailBuilderX-1.1.1.zipと配布候補SuperRailBuilderX-v1.1.1.zipは同一内容175ファイル/443394 bytes。全件dist一致、318 include、同梱readme/版数一致、XCF/TS/class/JAR混入なしを確認。任意SRBXPatch-v1.0-1.7.10.jarは10616 bytes。旧1.1.0/1.1.0_dev2のローカル検証ZIPを整理した。稼働サーバーや既存公開タグ/Assetsは変更していない。
+- 対象タグはv1.1.1、[Draft生成Actions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.1)。ローカルの終了コミットをpush後に同コミットへタグを付け、Actionsの起動確認で終了する。ActionsやPublishを「作業中」として残さず、公開完了報告も待たない。
+
 ## 2026-12-12 ローカルCodex: Kaizカント道床同期の取りこぼし対策と走査範囲の限定
 
 - 開始記録0e78d53をpush後、Kaiz未解決/AE問題なしの実機報告を調査。提出ログに今回のカント診断はなく、個別環境の原因は未確定。旧Kaiz処理がworld.loadedTileEntityListだけを対象にしており、チャンクに存在しても一覧に載らない道床を拾えない経路を確認した。AEは確認済みとして実装を変更しない。

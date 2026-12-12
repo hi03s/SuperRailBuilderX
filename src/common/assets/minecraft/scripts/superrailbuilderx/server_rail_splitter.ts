@@ -13,7 +13,7 @@ import {
 	SRBXApiCompat,
 } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 
 export type RailSplitterRequest =
 	| {

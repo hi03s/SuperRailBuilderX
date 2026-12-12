@@ -16,7 +16,7 @@ import { SRBXMath } from "./SRBXMath";
 import { SRBXBuilderGeometry, SRBXBuilderDesign } from "./SRBXBuilderGeometry";
 import { SRBXTransitionRules } from "./SRBXTransitionRules";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 
 export type Builder1Request =
 	| {

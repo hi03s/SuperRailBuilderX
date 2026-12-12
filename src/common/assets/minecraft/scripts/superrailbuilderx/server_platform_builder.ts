@@ -17,7 +17,7 @@ import {
 } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBXMath } from "./SRBXMath";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const MAX_COPY_RAILS = 128;
 const MIN_RAIL_LENGTH = 2;
 
