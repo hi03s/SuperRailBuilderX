@@ -1,5 +1,15 @@
 # 2026年12月の作業履歴
 
+## 2026-12-20 ローカルCodex: 1.1.2へ更新しDraft生成を準備
+
+- 開始記録`af82127`をpush後に着手。1.1.1以降の差分を確認し、1.1.2の本文は自動保護欠落の修正とツール別キー割り当てスクリプトに絞った。中止した標準キー設定/config案を実装済みとして載せていない。
+- package.json/rtmx.json、各ツールVERSION、SRBXVersionGuard、トップREADME/同梱readmeを1.1.2へ統一。protocolは6を維持し、キー編集案内から開発版限定の表記を外した。無保護で生成済みのレールは保護ツールを使う案内を本文へ追加。KaizPatchX 1.10.4+、AE v2.5.4+専用、任意Kaizパッチv1.0の条件と既存の制限を維持する。
+- 検証: 全4ターゲットbuild、全21テスト群成功（JAVA8_HOMEを指定、Java8/Nashornを含む）。版照合回帰は440拒否経路/11モデル/10サーバー経路を確認。変更分Prettier・差分確認成功。既知のJitPack制約のため型生成は再試行せず、既存生成型を使用した。
+- 任意SRBXPatchのソースは未変更。既知のPython実行環境制約により、前回と同じPowerShell手順を今回用キャッシュへ複製し、正規mod/build.pyの固定依存ハッシュを検証してJDK8でコンパイル・実Kaiz JARのバイトコード/挙動試験を実施。配布クラスとLICENSEだけのJARを再作成し、10616 bytes/SHA-256 `f6490d1acad0b948b96bd4e20d2ac86e4ba05bf6e12cd1886338f4a67099a886`で前版と一致した。Actionsは従来どおり正規mod/build.pyを使う。
+- 開発ZIP`SuperRailBuilderX-1.1.2.zip`と配布候補`SuperRailBuilderX-v1.1.2.zip`は同一内容176ファイル/446515 bytes、321 include参照、SHA-256 `b9f59759e12308633ff82c754fdf12f369638f2b87d3d28417f2217e2a32994a`。設定JS・同梱readmeを含む全件dist一致、XCF/TS/class/JAR非同梱を確認。旧1.1.1の開発ZIPを削除し、旧配布候補と既存利用者編集JSは維持して新パックへ混在させていない。
+- Minecraft実機は追加実施しておらず、自動保護/キー編集の確認待ちは引継ぎへ維持。稼働サーバー・rtm-ts・参照専用ツールキット・パッチ機能は変更していない。
+- 対象タグ`v1.1.2`、[Draft生成Actions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.2)。終了コミットをmainへpushして同コミットへタグを付け、タグpush後のActions起動確認で作業を終了する。Draft/Assets生成やPublishは待たず、「作業中」は作業なしへ戻す。公開は開発者の手動操作とし、完了報告を待たない。
+
 ## 2026-12-20 ローカルCodex: ツール別キー割り当てを編集用スクリプトへ集約
 
 - 開始記録`9c2c4b0`をpush後に着手。中止済みの標準キー設定/config方式を再開せず、利用者が配布ZIP内`assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js`を直接編集する方式を実装した。ソースは同名TS。11ツールを別セクションとし、生成A/B/渡り線も独立設定。共通ホイールはwheelへ分け、操作名ごとにLWJGLキー名/補助キー条件を設定する。

@@ -19,7 +19,7 @@ import {
 	SRBXBuilderPoint,
 } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 
 export type RailPositionMoveTarget = {
 	core: [number, number, number];
