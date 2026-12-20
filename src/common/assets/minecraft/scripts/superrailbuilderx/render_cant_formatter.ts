@@ -17,7 +17,7 @@ import { ICommandSender } from "net.minecraft.command";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
 import { System } from "java.lang";
-import { Keyboard, Mouse } from "org.lwjgl.input";
+import { Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
@@ -70,12 +70,11 @@ let cantDigits: Parts[] = [];
 function init(a: ModelSetVehicle, b: ModelObject): void {
 	void a;
 	void b;
-	keys = new InputManager();
-	keys.setOptionKey(Keyboard.KEY_LCONTROL);
-	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
-	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
-	keys.register("apply", Keyboard.KEY_RETURN, false, "カントを適用");
-	keys.register("undo", Keyboard.KEY_Z, true, "直前の適用を取り消す");
+	keys = new InputManager("cant");
+	keys.registerAction("help", "ヘルプを表示");
+	keys.registerAction("exit", "ツールを終了");
+	keys.registerAction("apply", "カントを適用");
+	keys.registerAction("undo", "直前の適用を取り消す");
 	body = renderer.registerParts(new Parts("body"));
 	cantMM = renderer.registerParts(new Parts("cantPanel_mm"));
 	for (let i = 0; i <= 9; i++) {
@@ -310,20 +309,29 @@ function help(sender: ICommandSender) {
 			"接続端点はブロック境界へ合わせます。既設の内部端点への接続はできません。",
 		);
 	NGTLog.sendChatMessage(sender, "--- SuperRailBuilderX カント整形 ---");
-	NGTLog.sendChatMessage(sender, "[↑] 設計速度を1km/h増加（長押し可）");
-	NGTLog.sendChatMessage(sender, "[↓] 設計速度を1km/h減少（最低0km/h）");
-	NGTLog.sendChatMessage(sender, "[Ctrl+↑] 設計速度を50km/h増加（長押し可）");
 	NGTLog.sendChatMessage(
 		sender,
-		"[Ctrl+↓] 設計速度を50km/h減少（最低0km/h）",
+		keys.label("speedUp") + " 設計速度を1km/h増加（長押し可）",
 	);
 	NGTLog.sendChatMessage(
 		sender,
-		"[Ctrl+←] 前のレール種類へ変更（チャット表示）",
+		keys.label("speedDown") + " 設計速度を1km/h減少（最低0km/h）",
 	);
 	NGTLog.sendChatMessage(
 		sender,
-		"[Ctrl+→] 次のレール種類へ変更（チャット表示）",
+		keys.label("speedUpFast") + " 設計速度を50km/h増加（長押し可）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("speedDownFast") + " 設計速度を50km/h減少（最低0km/h）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("gaugePrevious") + " 前のレール種類へ変更（チャット表示）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("gaugeNext") + " 次のレール種類へ変更（チャット表示）",
 	);
 	NGTLog.sendChatMessage(
 		sender,
@@ -360,8 +368,8 @@ function input(
 	if (keys.pressed("help")) help(sender);
 	if (keys.down("exit")) d.setBoolean("isEndEdit", true, 1);
 	const now = Date.now(),
-		up = Keyboard.isKeyDown(Keyboard.KEY_UP),
-		down = Keyboard.isKeyDown(Keyboard.KEY_DOWN);
+		up = keys.isHeld("speedUp") || keys.isHeld("speedUpFast"),
+		down = keys.isHeld("speedDown") || keys.isHeld("speedDownFast");
 	if ((up || down) && now >= s.repeatAt) {
 		s.speed = Math.max(
 			0,
@@ -369,7 +377,10 @@ function input(
 				999,
 				s.speed +
 					(up ? 1 : -1) *
-						(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) ? 50 : 1),
+						(keys.isHeld("speedUpFast") ||
+						keys.isHeld("speedDownFast")
+							? 50
+							: 1),
 			),
 		);
 		recalculateSelected(s);
@@ -377,17 +388,13 @@ function input(
 	}
 	if (!up && !down) s.repeatAt = 0;
 	if (
-		Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) &&
-		(Keyboard.isKeyDown(Keyboard.KEY_LEFT) ||
-			Keyboard.isKeyDown(Keyboard.KEY_RIGHT)) &&
+		(keys.isHeld("gaugePrevious") || keys.isHeld("gaugeNext")) &&
 		!d.getBoolean("cantGaugeKey")
 	) {
 		d.setBoolean("cantGaugeKey", true, 0);
 		s.gaugeIndex =
 			(s.gaugeIndex +
-				(Keyboard.isKeyDown(Keyboard.KEY_RIGHT)
-					? 1
-					: GAUGES.length - 1)) %
+				(keys.isHeld("gaugeNext") ? 1 : GAUGES.length - 1)) %
 			GAUGES.length;
 		const g = GAUGES[s.gaugeIndex];
 		recalculateSelected(s);
@@ -396,10 +403,7 @@ function input(
 			`[SuperRailBuilderX] レール種類: ${g.name} / 最大カント: ${g.maxCant}mm`,
 		);
 	}
-	if (
-		!Keyboard.isKeyDown(Keyboard.KEY_LEFT) &&
-		!Keyboard.isKeyDown(Keyboard.KEY_RIGHT)
-	)
+	if (!keys.isHeld("gaugePrevious") && !keys.isHeld("gaugeNext"))
 		d.setBoolean("cantGaugeKey", false, 0);
 	if (left && !s.awaiting) s.selected.pop();
 	if (right && !s.awaiting) {

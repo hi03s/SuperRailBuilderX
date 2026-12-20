@@ -119,10 +119,10 @@ function setup(delayedBooleanSync = false, viewport = {}) {
 		EntityPlayer: Player,
 		Keyboard: {
 			isKeyDown: (key) => held.has(key),
-			KEY_TAB: "TAB",
-			KEY_LEFT: "LEFT",
-			KEY_RIGHT: "RIGHT",
-			KEY_ESCAPE: "ESC",
+			KEY_TAB: 15,
+			KEY_LEFT: 203,
+			KEY_RIGHT: 205,
+			KEY_ESCAPE: 1,
 		},
 		Mouse: { isButtonDown: () => false, setCursorPosition: () => {} },
 		NGTUtilClient: { getMinecraft: () => mc },
@@ -162,6 +162,7 @@ function setup(delayedBooleanSync = false, viewport = {}) {
 		},
 		[alias]: { SRBXApiCompat: compat },
 	});
+	require("./key_binding_test_support.cjs")(context);
 	vm.runInContext(catalog, context);
 	const guiSizeSource = read("SRBXToolGui");
 	const guiSizeStart = guiSizeSource.indexOf("function getScaledGuiSize(");
@@ -201,7 +202,7 @@ function setup(delayedBooleanSync = false, viewport = {}) {
 			clock += ms;
 		},
 		open() {
-			held.add("TAB");
+			held.add(15);
 			assert(context.SRBXToolWheel.update(entity, true));
 			return mc.field_71462_r;
 		},
@@ -327,13 +328,13 @@ let screen = s.open();
 assert.equal(screen.func_73868_f(), false, "Multiplayer keeps running");
 assert.equal(switchTarget(s), undefined, "TAB press does not switch");
 screen.func_73863_a(200, 150, 0);
-screen.func_73869_a("", "LEFT");
+screen.func_73869_a("", 203);
 screen.func_73863_a(200, 150, 0);
 assert.equal(s.selected(), 10, "Left wraps to the last tool");
-screen.func_73869_a("", "RIGHT");
+screen.func_73869_a("", 205);
 screen.func_73863_a(200, 150, 0);
 assert.equal(s.selected(), 0, "Right wraps to the first tool");
-screen.func_73869_a("", "RIGHT");
+screen.func_73869_a("", 205);
 screen.func_73863_a(200, 150, 0);
 assert.equal(s.selected(), 1, "Stationary mouse preserves arrow selection");
 assert.equal(
@@ -341,7 +342,7 @@ assert.equal(
 	true,
 	"Wheel blocks tool input",
 );
-s.held.delete("TAB");
+s.held.delete(15);
 screen.func_73876_c();
 assert.equal(switchTarget(s), "SuperRailBuilderX_builder2");
 assert.equal(s.mc.field_71462_r, null);
@@ -359,7 +360,7 @@ s = setup();
 screen = s.open();
 screen.func_73863_a(299, 164, 0);
 assert.equal(s.selected(), 3, "Mouse selects clockwise rail mover sector");
-s.held.delete("TAB");
+s.held.delete(15);
 screen.func_73876_c();
 assert.equal(switchTarget(s), "SuperRailBuilderX_RailMover");
 s = setup();
@@ -402,7 +403,7 @@ assert.equal(
 );
 s = setup();
 screen = s.open();
-screen.func_73869_a("", "RIGHT");
+screen.func_73869_a("", 205);
 screen.func_73864_a(200, 150, 0);
 assert.equal(
 	switchTarget(s),
@@ -439,7 +440,7 @@ assert.equal(s.context.SRBXToolWheel.update(s.entity, true), false);
 assert.equal(s.values.srbxWheelInputBlocked, false);
 s = setup();
 screen = s.open();
-screen.func_73869_a("", "ESC");
+screen.func_73869_a("", 1);
 assert.equal(switchTarget(s), undefined, "ESC cancels");
 assert.equal(
 	s.context.SRBXToolWheel.update(s.entity, true),
@@ -456,7 +457,7 @@ assert.equal(s.mc.field_71462_r, null);
 assert.equal(switchTarget(s), undefined);
 s = setup();
 s.values.railPositionMove = stampSwitch("pending");
-s.held.add("TAB");
+s.held.add(15);
 assert(s.context.SRBXToolWheel.update(s.entity, true));
 assert.equal(s.mc.field_71462_r, null);
 for (const [target, status, busy, owner] of [
@@ -589,12 +590,12 @@ assert(
 for (const version of ["0.3.2", ""]) {
 	s = setup();
 	s.values.srbxServerVersion = version;
-	s.held.add("TAB");
+	s.held.add(15);
 	assert.equal(s.context.SRBXToolWheel.update(s.entity, true), true);
 	assert.equal(s.mc.field_71462_r, null);
 	assert.equal(s.values.srbxToolSwitchRequest, undefined);
-	s.context.Keyboard.KEY_Q = "Q";
-	s.held.add("Q");
+	s.context.Keyboard.KEY_Q = 16;
+	s.held.add(16);
 	assert(s.context.SRBXToolWheel.update(s.entity, true));
 	assert.equal(s.values.isEndEdit, true);
 }
@@ -612,12 +613,12 @@ const releaseWheel = (s) => {
 s = setup();
 for (let i = 0; i < 100; i++) {
 	const old = s.open();
-	old.func_73869_a("", "ESC");
+	old.func_73869_a("", 1);
 	releaseWheel(s);
 	const next = s.open();
 	old.func_73863_a(300, 160, 0);
 	old.func_73876_c();
-	old.func_73869_a("", "RIGHT");
+	old.func_73869_a("", 205);
 	old.func_73864_a(300, 160, 0);
 	old.func_146281_b();
 	assert.strictEqual(
@@ -630,7 +631,7 @@ for (let i = 0; i < 100; i++) {
 		undefined,
 		"rapid open/close must not send a stale selection",
 	);
-	next.func_73869_a("", "ESC");
+	next.func_73869_a("", 1);
 	releaseWheel(s);
 }
 s = setup();
@@ -665,7 +666,7 @@ const display = s.mc.func_147108_a;
 s.mc.func_147108_a = () => {
 	throw Error("temporary close failure");
 };
-screen.func_73869_a("", "ESC");
+screen.func_73869_a("", 1);
 assert.equal(
 	s.mc.field_71462_r,
 	null,
@@ -718,6 +719,39 @@ s.context.Mouse.isButtonDown = () => false;
 s.context.SRBXToolGui.renderWheel = drawWheel;
 releaseWheel(s);
 assert(s.open(), "draw failure can recover without ending tool");
+{
+	const remapped = setup();
+	remapped.context.SRBX_KEY_BINDINGS.wheel.keys.open.key = "G";
+	remapped.context.SRBX_KEY_BINDINGS.wheel.keys.previous.key = "P";
+	remapped.held.add(15);
+	assert.strictEqual(
+		remapped.context.SRBXToolWheel.update(remapped.entity, true),
+		false,
+	);
+	remapped.held.add(34);
+	assert(remapped.context.SRBXToolWheel.update(remapped.entity, true));
+	const configuredScreen = remapped.mc.field_71462_r;
+	configuredScreen.func_73869_a("", 203);
+	configuredScreen.func_73863_a(200, 150, 0);
+	assert.equal(remapped.selected(), 0, "old navigation key is inactive");
+	configuredScreen.func_73869_a("", 25);
+	configuredScreen.func_73863_a(200, 150, 0);
+	assert.equal(remapped.selected(), 10, "configured navigation key works");
+	remapped.held.delete(15);
+	configuredScreen.func_73876_c();
+	assert.strictEqual(
+		remapped.mc.field_71462_r,
+		configuredScreen,
+		"old opener release does not close wheel",
+	);
+	remapped.held.delete(34);
+	configuredScreen.func_73876_c();
+	assert.strictEqual(
+		remapped.mc.field_71462_r,
+		null,
+		"configured opener release closes wheel",
+	);
+}
 console.log(
 	"Tool wheel mouse/arrows/release/cancel/input isolation and server ownership/busy/model guards passed",
 );

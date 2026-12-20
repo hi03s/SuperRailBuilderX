@@ -29,7 +29,7 @@ import { EntityPlayer } from "net.minecraft.entity.player";
 import { ResourceLocation } from "net.minecraft.util";
 import { System } from "java.lang";
 import { WeakHashMap } from "java.util";
-import { Keyboard, Mouse } from "org.lwjgl.input";
+import { Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { ErrorLogger } from "../lib_srbxtoolkit_1_0/lib_ErrorLogger";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
@@ -152,106 +152,56 @@ function init(par1: ModelSetVehicle, par2: ModelObject): void {
 		crossoverBuilder ||
 		String(par1.getConfig().getName()) === "SuperRailBuilderX_builder2";
 	SRBXPatchBootstrap.start();
-	keys = new InputManager();
-	keys.setOptionKey(Keyboard.KEY_LCONTROL);
-	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
-	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
-	keys.register("build", Keyboard.KEY_RETURN, false, "レールを生成");
-	keys.register(
-		"settings",
-		Keyboard.KEY_G,
-		false,
-		builderSettingsText(
-			"751f 6210 42 306e 8a2d 5b9a 753b 9762 3092 958b 304f",
-		),
+	keys = new InputManager(
+		crossoverBuilder ? "crossover" : builderB ? "builder2" : "builder1",
 	);
-	keys.register(
+	keys.registerAction("help", "ヘルプを表示");
+	keys.registerAction("exit", "ツールを終了");
+	keys.registerAction("build", "レールを生成");
+	if (builderB && !crossoverBuilder)
+		keys.registerAction(
+			"settings",
+			builderSettingsText(
+				"751f 6210 42 306e 8a2d 5b9a 753b 9762 3092 958b 304f",
+			),
+		);
+	keys.registerAction(
 		"clear",
-		Keyboard.KEY_C,
-		false,
 		crossoverBuilder
 			? "長さ・半径・間隔・高さと選択をリセット"
 			: "選択を全解除",
 	);
-	keys.register("reset", Keyboard.KEY_C, true, "全状態をリセット");
-	keys.register("snap", Keyboard.KEY_P, false, "スナップOFF→距離→ブロック");
-	keys.register(
-		"snapAngle",
-		Keyboard.KEY_P,
-		true,
-		"距離スナップの角度を変更",
-	);
-	keys.register("radiusLock", Keyboard.KEY_O, false, "曲線半径固定ON/OFF");
-	keys.register(
-		"curveQuickSettings",
-		Keyboard.KEY_O,
-		true,
-		"生成Bの軌間・速度を簡易設定",
-	);
-	keys.register("radiusIncrease", Keyboard.KEY_RIGHT, false, "曲線半径+1m");
-	keys.register("radiusDecrease", Keyboard.KEY_LEFT, false, "曲線半径-1m");
-	keys.register(
-		"radiusIncreaseFast",
-		Keyboard.KEY_RIGHT,
-		true,
-		"曲線半径+100m",
-	);
-	keys.register(
-		"radiusDecreaseFast",
-		Keyboard.KEY_LEFT,
-		true,
-		"曲線半径-100m",
-	);
-	keys.register("heightUp", Keyboard.KEY_UP, false, "目標勾配+1‰");
-	keys.register("heightDown", Keyboard.KEY_DOWN, false, "目標勾配-1‰");
-	keys.register("heightUpFine", Keyboard.KEY_UP, true, "縦曲線半径+1000m");
-	keys.register(
-		"heightDownFine",
-		Keyboard.KEY_DOWN,
-		true,
-		"縦曲線半径-1000m",
-	);
-	keys.register("lengthDecrease", Keyboard.KEY_J, false, "生成長-0.1m");
-	keys.register(
-		"lengthIncrease",
-		Keyboard.KEY_L,
-		false,
-		"生成長+0.1m（長押しで加速）",
-	);
-	keys.register("startHeightUp", Keyboard.KEY_I, false, "始点選択高さ+1/16m");
-	keys.register(
-		"startHeightDown",
-		Keyboard.KEY_K,
-		false,
-		"始点選択高さ-1/16m",
-	);
-	keys.register("startHeightUpFast", Keyboard.KEY_I, true, "始点選択高さ+1m");
-	keys.register(
-		"startHeightDownFast",
-		Keyboard.KEY_K,
-		true,
-		"始点選択高さ-1m",
-	);
-	keys.register(
-		"lengthDecreaseFast",
-		Keyboard.KEY_J,
-		true,
-		"生成長-10m（長押しで加速）",
-	);
-	keys.register(
-		"lengthIncreaseFast",
-		Keyboard.KEY_L,
-		true,
-		"生成長+10m（長押しで加速）",
-	);
-	keys.register(
-		"slopeGroundAlign",
-		Keyboard.KEY_U,
-		false,
-		"0‰側を地上レール高へ延長",
-	);
+	keys.registerAction("reset", "全状態をリセット");
+	keys.registerAction("snap", "スナップOFF→距離→ブロック");
+	keys.registerAction("snapAngle", "距離スナップの角度を変更");
+	keys.registerAction("radiusLock", "曲線半径固定ON/OFF");
+	if (builderB && !crossoverBuilder)
+		keys.registerAction(
+			"curveQuickSettings",
+			"生成Bの軌間・速度を簡易設定",
+		);
+	keys.registerAction("radiusIncrease", "曲線半径+1m");
+	keys.registerAction("radiusDecrease", "曲線半径-1m");
+	keys.registerAction("radiusIncreaseFast", "曲線半径+100m");
+	keys.registerAction("radiusDecreaseFast", "曲線半径-100m");
+	keys.registerAction("heightUp", "目標勾配+1‰");
+	keys.registerAction("heightDown", "目標勾配-1‰");
+	keys.registerAction("heightUpFine", "縦曲線半径+1000m");
+	keys.registerAction("heightDownFine", "縦曲線半径-1000m");
+	if (builderB) keys.registerAction("lengthDecrease", "生成長-0.1m");
+	if (builderB)
+		keys.registerAction("lengthIncrease", "生成長+0.1m（長押しで加速）");
+	keys.registerAction("startHeightUp", "始点選択高さ+1/16m");
+	keys.registerAction("startHeightDown", "始点選択高さ-1/16m");
+	keys.registerAction("startHeightUpFast", "始点選択高さ+1m");
+	keys.registerAction("startHeightDownFast", "始点選択高さ-1m");
+	if (builderB)
+		keys.registerAction("lengthDecreaseFast", "生成長-10m（長押しで加速）");
+	if (builderB)
+		keys.registerAction("lengthIncreaseFast", "生成長+10m（長押しで加速）");
 	if (!crossoverBuilder)
-		keys.register("undo", Keyboard.KEY_Z, true, "直前の生成を取り消す");
+		keys.registerAction("slopeGroundAlign", "0‰側を地上レール高へ延長");
+	if (!crossoverBuilder) keys.registerAction("undo", "直前の生成を取り消す");
 	body = renderer.registerParts(new Parts("body"));
 	selectCursor = renderer.registerParts(new Parts("selectCursor"));
 	selectCursorMarker = renderer.registerParts(
@@ -1369,29 +1319,29 @@ function showHelp(sender: ICommandSender): void {
 			"--- SuperRailBuilderX 渡り線生成 ---",
 			"[右クリック] 自由始点・未接続端点、または水平な既設レールを選択",
 			"[左クリック] 選択を解除",
-			"[Enter] 渡り線を生成",
-			"[O] 片渡り・シーサスと複線側を切り替え",
-			"[↑] 複線間隔+0.1m",
-			"[↓] 複線間隔-0.1m",
-			"[Ctrl+↑] 複線間隔+1m",
-			"[Ctrl+↓] 複線間隔-1m",
-			"[←] L側の半径を変更",
-			"[→] R側の半径を変更",
-			"[J] 長さを減少",
-			"[L] 長さを増加",
-			"[Ctrl+←] 半径を100m単位で変更",
-			"[Ctrl+→] 半径を100m単位で変更",
-			"[Ctrl+J] 長さを10m単位で減少",
-			"[Ctrl+L] 長さを10m単位で増加",
-			"[P] スナップOFF→距離→ブロック",
-			"[Ctrl+P] 角度スナップを切り替え",
-			"[I] 始点高さ+1/16m",
-			"[K] 始点高さ-1/16m",
-			"[Ctrl+I] 始点高さ+1m",
-			"[Ctrl+K] 始点高さ-1m",
-			"[C] 選択を解除",
-			"[Ctrl+C] 設定をリセット",
-			"[Q] 終了",
+			keys.label("build") + " 渡り線を生成",
+			keys.label("radiusLock") + " 片渡り・シーサスと複線側を切り替え",
+			keys.label("heightUp") + " 複線間隔+0.1m",
+			keys.label("heightDown") + " 複線間隔-0.1m",
+			keys.label("heightUpFine") + " 複線間隔+1m",
+			keys.label("heightDownFine") + " 複線間隔-1m",
+			keys.label("radiusDecrease") + " L側の半径を変更",
+			keys.label("radiusIncrease") + " R側の半径を変更",
+			keys.label("lengthDecrease") + " 長さを減少",
+			keys.label("lengthIncrease") + " 長さを増加",
+			keys.label("radiusDecreaseFast") + " 半径を100m単位で変更",
+			keys.label("radiusIncreaseFast") + " 半径を100m単位で変更",
+			keys.label("lengthDecreaseFast") + " 長さを10m単位で減少",
+			keys.label("lengthIncreaseFast") + " 長さを10m単位で増加",
+			keys.label("snap") + " スナップOFF→距離→ブロック",
+			keys.label("snapAngle") + " 角度スナップを切り替え",
+			keys.label("startHeightUp") + " 始点高さ+1/16m",
+			keys.label("startHeightDown") + " 始点高さ-1/16m",
+			keys.label("startHeightUpFast") + " 始点高さ+1m",
+			keys.label("startHeightDownFast") + " 始点高さ-1m",
+			keys.label("clear") + " 選択を解除",
+			keys.label("reset") + " 設定をリセット",
+			keys.label("exit") + " 終了",
 			"勾配のあるレールは選択できません。既設基準線の長さ・半径は維持します。",
 			"長さの下限は30mです。生成後のUndoはできません。",
 		];
@@ -1430,37 +1380,55 @@ function showHelp(sender: ICommandSender): void {
 			sender,
 			builderSettingsText(
 				"5b 4f 5d 20 6b63 5186 2192 7de9 548c 5165 53e3 2192 7de9 548c 51fa 53e3 20 5b 43 74 72 6c 2b 4f 5d 20 624b 6301 3061 30ec 30fc 30eb 304b 3089 7c21 6613 8a2d 5b9a",
-			),
+			)
+				.split("[O]")
+				.join(keys.label("radiusLock"))
+				.split("[Ctrl+O]")
+				.join(keys.label("curveQuickSettings")),
 		);
 	}
 	NGTLog.sendChatMessage(
 		sender,
 		builderB
-			? "[←] L側へ半径を1m変更（R側では直線へ近づく）"
-			: "[←] 固定半径を1m減少",
+			? keys.label("radiusDecrease") +
+					" L側へ半径を1m変更（R側では直線へ近づく）"
+			: keys.label("radiusDecrease") + " 固定半径を1m減少",
 	);
 	NGTLog.sendChatMessage(
 		sender,
 		builderB
-			? "[→] R側へ半径を1m変更（L側では直線へ近づく）"
-			: "[→] 固定半径を1m増加",
+			? keys.label("radiusIncrease") +
+					" R側へ半径を1m変更（L側では直線へ近づく）"
+			: keys.label("radiusIncrease") + " 固定半径を1m増加",
 	);
 	NGTLog.sendChatMessage(
 		sender,
 		builderB
-			? "[Ctrl+←] L側へ半径を100m変更"
-			: "[Ctrl+←] 固定半径を100m減少",
+			? keys.label("radiusDecreaseFast") + " L側へ半径を100m変更"
+			: keys.label("radiusDecreaseFast") + " 固定半径を100m減少",
 	);
 	NGTLog.sendChatMessage(
 		sender,
 		builderB
-			? "[Ctrl+→] R側へ半径を100m変更"
-			: "[Ctrl+→] 固定半径を100m増加",
+			? keys.label("radiusIncreaseFast") + " R側へ半径を100m変更"
+			: keys.label("radiusIncreaseFast") + " 固定半径を100m増加",
 	);
-	NGTLog.sendChatMessage(sender, "[↑] 目標勾配を1‰増加");
-	NGTLog.sendChatMessage(sender, "[↓] 目標勾配を1‰減少");
-	NGTLog.sendChatMessage(sender, "[Ctrl+↑] 縦曲線半径を1000m増加");
-	NGTLog.sendChatMessage(sender, "[Ctrl+↓] 縦曲線半径を1000m減少");
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("heightUp") + " 目標勾配を1‰増加",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("heightDown") + " 目標勾配を1‰減少",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("heightUpFine") + " 縦曲線半径を1000m増加",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("heightDownFine") + " 縦曲線半径を1000m減少",
+	);
 	if (builderB) {
 		NGTLog.sendChatMessage(sender, keys.getDescription("lengthDecrease"));
 		NGTLog.sendChatMessage(sender, keys.getDescription("lengthIncrease"));
@@ -1474,7 +1442,7 @@ function showHelp(sender: ICommandSender): void {
 		);
 		NGTLog.sendChatMessage(
 			sender,
-			"長押しで累積変更量に応じて単位が10倍になります（長さは最大512m）。半径も長押しで加速しますが、Ctrl併用時は100m単位のままです。",
+			"長押しで累積変更量に応じて単位が10倍になります（長さは最大512m）。半径も長押しで加速しますが、高速半径操作は100m単位のままです。",
 		);
 		if (builderB)
 			NGTLog.sendChatMessage(
@@ -2275,19 +2243,26 @@ function handleInput(
 		!state.crossoverSource &&
 		(builderB || state.curveRadiusLocked)
 	) {
-		const direction =
-			Number(Keyboard.isKeyDown(Keyboard.KEY_RIGHT)) -
-			Number(Keyboard.isKeyDown(Keyboard.KEY_LEFT));
+		const fast =
+			keys.isHeld("radiusIncreaseFast") ||
+			keys.isHeld("radiusDecreaseFast");
+		const direction = fast
+			? Number(keys.isHeld("radiusIncreaseFast")) -
+				Number(keys.isHeld("radiusDecreaseFast"))
+			: Number(keys.isHeld("radiusIncrease")) -
+				Number(keys.isHeld("radiusDecrease"));
 		if (
-			!Keyboard.isKeyDown(Keyboard.KEY_RIGHT) &&
-			!Keyboard.isKeyDown(Keyboard.KEY_LEFT)
+			!keys.isHeld("radiusIncreaseFast") &&
+			!keys.isHeld("radiusDecreaseFast") &&
+			!keys.isHeld("radiusIncrease") &&
+			!keys.isHeld("radiusDecrease")
 		)
 			state.radiusStraightStopped = false;
 		const delta = state.radiusRepeat.update(
 			System.currentTimeMillis(),
 			builderB && state.radiusStraightStopped ? 0 : direction,
-			keys.downOptionKey() ? 100 : 1,
-			!keys.downOptionKey(),
+			fast ? 100 : 1,
+			!fast,
 		);
 		if (delta) changeCurveRadius(entity, partialTicks, state, delta);
 	} else state.radiusRepeat.reset();
@@ -2317,14 +2292,18 @@ function handleInput(
 	}
 	if (builderB && !state.crossoverSource && !state.awaitingResult) {
 		const now = System.currentTimeMillis();
-		const ctrl = keys.downOptionKey();
-		const lengthDirection =
-			Number(Keyboard.isKeyDown(Keyboard.KEY_L)) -
-			Number(Keyboard.isKeyDown(Keyboard.KEY_J));
+		const fast =
+			keys.isHeld("lengthIncreaseFast") ||
+			keys.isHeld("lengthDecreaseFast");
+		const lengthDirection = fast
+			? Number(keys.isHeld("lengthIncreaseFast")) -
+				Number(keys.isHeld("lengthDecreaseFast"))
+			: Number(keys.isHeld("lengthIncrease")) -
+				Number(keys.isHeld("lengthDecrease"));
 		const lengthDelta = state.lengthRepeat.update(
 			now,
 			lengthDirection,
-			ctrl ? 10 : 0.1,
+			fast ? 10 : 0.1,
 		);
 		if (lengthDelta) changeDesignLength(state, lengthDelta);
 	} else if (builderB) {

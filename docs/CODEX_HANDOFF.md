@@ -6,7 +6,8 @@
 
 - SRBX **1.1.1（protocol 6）**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、11ツール、rtm-ts 0.12.0未改変の4ターゲット構成。クライアント・サーバーは同じ1.1.1パックへ揃える。
 - **2026-12-12、開発者の指示により従来の優先確認事項はすべて確認済み。** マルチプレイ撤去、生成時の長時間停止/全走査廃止、Kaiz/AEのカント道床同期、終端道床残留を含む。今回新規報告された自動保護欠落だけを別途修正し、実機確認待ちとする。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
-- 開発用`artifacts/SuperRailBuilderX-1.1.1.zip`は自動保護欠落の修正を反映（175ファイル/443644 bytes、318 include参照、全件dist/同梱readme一致、XCF/JAR/class/TS非同梱）。既存配布候補`artifacts/SuperRailBuilderX-v1.1.1.zip`（443394 bytes）と任意Kaiz用`SRBXPatch-v1.0-1.7.10.jar`は変更していない。今回リリース操作はしていない。
+- 開発用`artifacts/SuperRailBuilderX-1.1.1.zip`は自動保護修正とツール別キー設定を反映（176ファイル/446572 bytes、321 include参照、全件dist/同梱readme一致、XCF/JAR/class/TS非同梱）。既存配布候補`artifacts/SuperRailBuilderX-v1.1.1.zip`（443394 bytes）と任意Kaiz用`SRBXPatch-v1.0-1.7.10.jar`は変更していない。今回リリース操作はしていない。
+- キーは配布ZIP内`assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js`を直接編集し再起動。11ツールを操作単位で独立設定し、共通ホイールはwheelに分けた。標準キー設定/config方式は不採用。編集案内はトップREADMEと同梱readme、内部情報は[実装資料](development/rail-tool-implementation.md)。
 - 自動保護欠落は全走査廃止時に導入した変更記録クラスがcompat読み込み先ごとに分かれ、保護側でchanged=0となる不具合。同一エンジン内で要求スタックを共有する共通修正を全ターゲットへ反映し、全走査は戻していない。
 - 全4build/21テスト群（Java8/Nashorn含む）、変更分整形・差分確認、配布物照合成功。既存JDK8で任意パッチをコンパイルし、実Kaiz JARのバイトコード/動作試験と生成JARの検証も成功。通常型生成は既知のJitPack制約のため再試行せず、既存生成済み型を使用した。
 - Kaizの自由端点走行補正だけ任意パッチを使用。AE v2.5.4以降は本体対応でパッチ不要、v2.5.3以前は非対応。[案内](development/srbxpatch.md)。
@@ -14,11 +15,12 @@
 
 ## 作業中
 
-- 2026-12-20 ローカルCodex: 各ツールのキー割り当てをユーザー編集用スクリプトへ集約し、入力・表示への反映と開発ZIPを検証する。標準キー設定/config機能は追加しない。
+- 作業なし。
 
 ## 優先確認事項
 
 - 今回の自動保護欠落修正: 最新開発ZIPを両側へ導入し、Kaizマルチの生成直後と隣接カント/分割・移動/Undo後の保護、AEの生成・編集後の保護を確認する。実機以外の4build/全21テスト群（Java8/Nashorn含む）は成功。旧確認事項は確認済みを維持。
+- ツール別キー設定: Kaiz/AEで既定操作と、1ツールだけ変更したキー・補助キー・長押し・ヘルプ・ホイールの反映を確認する。自動回帰と4buildは成功、Minecraft実機は未実施。
 
 ## 次に行うこと
 
@@ -34,8 +36,7 @@
 
 ## 直近の完了
 
-- 2026-12-20 ローカルCodex: キー設定機能は開発者の中止指示により未コミットの実装を取り消した。従来のキー操作・開発ZIPを維持。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
-- 2026-12-20 ローカルCodex: 標準キー設定は両版のForge APIでスクリプトから登録できる見込み。初期化・保存復元・重複登録とCtrl互換は試作が必要。調査のみ、未実装。[実装資料](development/rail-tool-implementation.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
+- 2026-12-20 ローカルCodex: ツール別の操作キーを編集用JSへ集約し、長押し・補助キー・表示・ホイールを追従。4build/全21テスト群と開発ZIP照合成功。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-12 ローカルCodex: compatスコープ間で変更記録が分離する自動保護欠落を修正。旧ビルドで失敗する配布JS回帰とJava8/Nashorn試験を追加し、4build/全21テスト群・開発ZIP照合成功。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-12 ローカルCodex: 優先事項を確認済みへ整理し、1.1.1の本文・成果物・検証を準備。Draft生成は`v1.1.1`タグの[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.1)へ委任し、起動確認で終了する運用へ変更。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 

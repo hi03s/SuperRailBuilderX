@@ -14,6 +14,7 @@ import {
 } from "./SRBXTools";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
+import { SRBXInputManager } from "./SRBXInputManager";
 
 declare const Java: {
 	extend(type: unknown, overrides: unknown): new () => GuiScreen;
@@ -28,10 +29,15 @@ let wheelRetryPending = false;
 let wheelRetryAt = 0;
 
 export class SRBXToolWheel {
+	private static keys = new SRBXInputManager("wheel");
 	static inputBlocked(): boolean {
 		return wheelInputBlocked;
 	}
 	static update(entity: EntityVehicle, primaryPass: boolean): boolean {
+		const wheelKeys = this.keys;
+		const toolKeys = SRBXInputManager.forModel(
+			SRBXApiCompat.getToolModel(entity),
+		);
 		wheelInputBlocked = false;
 		const versionData = entity.getResourceState().getDataMap();
 		const status = SRBXVersionGuard.clientStatus(versionData);
@@ -41,14 +47,16 @@ export class SRBXToolWheel {
 				primaryPass &&
 				player &&
 				(status === "version_mismatch" ||
-					Keyboard.isKeyDown(Keyboard.KEY_TAB) ||
-					Keyboard.isKeyDown(Keyboard.KEY_RETURN) ||
-					Keyboard.isKeyDown(Keyboard.KEY_Z) ||
+					wheelKeys.isHeld("open") ||
+					toolKeys.isHeld("build") ||
+					toolKeys.isHeld("apply") ||
+					toolKeys.isHeld("split") ||
+					toolKeys.isHeld("undo") ||
 					Mouse.isButtonDown(0) ||
 					Mouse.isButtonDown(1))
 			)
 				SRBXVersionGuard.notifyClient(versionData, player);
-			if (Keyboard.isKeyDown(Keyboard.KEY_Q))
+			if (toolKeys.isHeld("exit"))
 				versionData.setBoolean("isEndEdit", true, 1);
 			return true;
 		}
@@ -85,9 +93,9 @@ export class SRBXToolWheel {
 				return false;
 			}
 			if (
-				Keyboard.isKeyDown(Keyboard.KEY_TAB) ||
-				Keyboard.isKeyDown(Keyboard.KEY_LEFT) ||
-				Keyboard.isKeyDown(Keyboard.KEY_RIGHT) ||
+				wheelKeys.isHeld("open") ||
+				wheelKeys.isHeld("previous") ||
+				wheelKeys.isHeld("next") ||
 				Mouse.isButtonDown(0) ||
 				Mouse.isButtonDown(1)
 			)
@@ -105,7 +113,7 @@ export class SRBXToolWheel {
 		if (
 			!primaryPass ||
 			mc.currentScreen !== null ||
-			!Keyboard.isKeyDown(Keyboard.KEY_TAB)
+			!wheelKeys.isHeld("open")
 		)
 			return false;
 		for (let i = 0; i < SRBX_TOOL_REQUESTS.length; i++)
@@ -205,16 +213,16 @@ export class SRBXToolWheel {
 					String(player.getEntityId())
 			)
 				finish(false);
-			else if (!Keyboard.isKeyDown(Keyboard.KEY_TAB)) finish(true);
+			else if (!wheelKeys.isHeld("open")) finish(true);
 		};
 		const key = (text: string, code: number): void => {
 			if (done || mc.currentScreen !== screen || wheelScreen !== screen)
 				return;
 			if (code === Keyboard.KEY_ESCAPE) finish(false);
-			else if (code === Keyboard.KEY_LEFT)
+			else if (wheelKeys.matchesKey("previous", code))
 				selected =
 					(selected + SRBX_TOOLS.length - 1) % SRBX_TOOLS.length;
-			else if (code === Keyboard.KEY_RIGHT)
+			else if (wheelKeys.matchesKey("next", code))
 				selected = (selected + 1) % SRBX_TOOLS.length;
 		};
 		const click = (

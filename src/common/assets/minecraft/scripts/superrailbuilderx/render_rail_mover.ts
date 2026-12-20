@@ -17,7 +17,7 @@ import { RailMap, RailPosition } from "jp.ngt.rtm.rail.util";
 import { ICommandSender } from "net.minecraft.command";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
-import { Keyboard, Mouse } from "org.lwjgl.input";
+import { Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
 import { SRBXEndpointSlide, SlideRequest } from "./SRBXEndpointSlide";
@@ -177,13 +177,12 @@ const loggedCandidateErrors: { [key: string]: boolean } = {};
 let lastCandidateScanDiagnostics: CandidateScanDiagnostics | null = null;
 
 function init(par1: ModelSetVehicle, par2: ModelObject): void {
-	keys = new InputManager();
-	keys.setOptionKey(Keyboard.KEY_LCONTROL);
-	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
-	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
-	keys.register("apply", Keyboard.KEY_RETURN, false, "移動を適用");
-	keys.register("snap", Keyboard.KEY_P, false, "0.1mスナップ切替");
-	keys.register("undo", Keyboard.KEY_Z, true, "直前の移動を取り消す");
+	keys = new InputManager("mover");
+	keys.registerAction("help", "ヘルプを表示");
+	keys.registerAction("exit", "ツールを終了");
+	keys.registerAction("apply", "移動を適用");
+	keys.registerAction("snap", "0.1mスナップ切替");
+	keys.registerAction("undo", "直前の移動を取り消す");
 	body = renderer.registerParts(new Parts("body"));
 	point = renderer.registerParts(new Parts("selectCursor"));
 	selectedPoint = renderer.registerParts(new Parts("selectedCursor"));
@@ -1354,7 +1353,9 @@ function handleInput(
 		NGTLog.sendChatMessage(sender, keys.getDescription("undo"));
 		NGTLog.sendChatMessage(
 			sender,
-			"[Ctrl+右クリック] 選択を固定して移動先を確定",
+			"[" +
+				keys.optionLabel() +
+				"+右クリック] 選択を固定して移動先を確定",
 		);
 		NGTLog.sendChatMessage(sender, keys.getDescription("exit"));
 		SRBXToolGui.helpFooter(sender);
@@ -1387,11 +1388,7 @@ function handleInput(
 			}
 		}
 	}
-	if (
-		rightClick &&
-		state.stage === 0 &&
-		!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
-	) {
+	if (rightClick && state.stage === 0 && !keys.downOptionKey()) {
 		const endpoint = nearestCandidate(
 			findCandidates(entity, partialTicks, true),
 			partialTicks,
@@ -1402,7 +1399,7 @@ function handleInput(
 			state.stage = 1;
 		} else {
 			const rail = findHoverRail(entity, partialTicks);
-			if (rail && !Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+			if (rail && !keys.downOptionKey()) {
 				toggleRailSelection(entity, state, rail);
 				state.selected = null;
 				state.stage = state.selectedRails.length > 0 ? 1 : 0;
@@ -1432,7 +1429,7 @@ function handleInput(
 					"§e[SuperRailBuilderX] 元の線形に近い形で接続点を移動できません。移動先を近づけてください",
 				);
 		} else if (state.selectedRails.length > 0) {
-			const ctrl = Keyboard.isKeyDown(Keyboard.KEY_LCONTROL),
+			const ctrl = keys.downOptionKey(),
 				rail = ctrl ? null : findHoverRail(entity, partialTicks);
 			if (rail) {
 				const selection = toggleRailSelection(entity, state, rail);
@@ -1683,9 +1680,7 @@ function render(
 		});
 	}
 	const candidates =
-		!state.awaitingResult &&
-		state.stage === 0 &&
-		!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
+		!state.awaitingResult && state.stage === 0 && !keys.downOptionKey()
 			? findCandidates(entity, partialTicks)
 			: [];
 	for (let i = 0; i < candidates.length; i++)
@@ -1694,7 +1689,7 @@ function render(
 		!state.awaitingResult &&
 		state.stage <= 1 &&
 		!state.selected &&
-		!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
+		!keys.downOptionKey()
 			? findHoverRail(entity, partialTicks)
 			: null;
 	let hoverSelected = false;

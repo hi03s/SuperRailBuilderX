@@ -8,6 +8,7 @@ import { GL11, GL13, GL14 } from "org.lwjgl.opengl";
 import { BufferUtils } from "org.lwjgl";
 import { SRBXApiCompat } from "@target/assets/minecraft/scripts/superrailbuilderx/SRBXApiCompat";
 import { SRBX_TOOLS, wheelLayout } from "./SRBXTools";
+import { SRBXInputManager } from "./SRBXInputManager";
 
 export type SRBXGuiRow = {
 	iconX: number;
@@ -593,6 +594,18 @@ export class SRBXToolGui {
 			hex.split(" ").map((unit) => parseInt(unit, 16)),
 		);
 	}
+	private static wheelText(hex: string): string {
+		const keys = new SRBXInputManager("wheel");
+		return this.text(hex)
+			.split("TAB")
+			.join(keys.label("open").slice(1, -1))
+			.split(String.fromCharCode(0x2190, 0x2192))
+			.join(
+				keys.label("previous").slice(1, -1) +
+					"/" +
+					keys.label("next").slice(1, -1),
+			);
+	}
 	static renderPanel(draw: (width: number, height: number) => void): boolean {
 		renderSharedGui("builder-settings", GUI_BASE_TEXTURE, [], draw);
 		return !guiRenderingDisabled;
@@ -740,7 +753,7 @@ export class SRBXToolGui {
 					0xffffff,
 				);
 				// 左クリック・TAB解除で決定 / マウス・←→で選択
-				const hint = SRBXToolGui.text(
+				const hint = SRBXToolGui.wheelText(
 					"5de6 30af 30ea 30c3 30af 30fb 54 41 42 89e3 9664 3067 6c7a 5b9a 20 2f 20 30de 30a6 30b9 30fb 2190 2192 3067 9078 629e",
 				);
 				SRBXApiCompat.drawGuiTextWithShadow(
@@ -757,7 +770,7 @@ export class SRBXToolGui {
 		// [TAB長押し] ツール切り替え（マウス・←→で選択、左クリック/離して決定）
 		NGTLog.sendChatMessage(
 			sender,
-			SRBXToolGui.text(
+			SRBXToolGui.wheelText(
 				"5b 54 41 42 9577 62bc 3057 5d 20 30c4 30fc 30eb 5207 308a 66ff 3048 ff08 30de 30a6 30b9 30fb 2190 2192 3067 9078 629e 3001 5de6 30af 30ea 30c3 30af 2f 96e2 3057 3066 6c7a 5b9a ff09",
 			),
 		);

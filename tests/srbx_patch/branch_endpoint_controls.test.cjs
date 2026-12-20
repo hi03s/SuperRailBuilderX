@@ -1,6 +1,23 @@
 const fs = require("fs");
 const vm = require("vm");
 const assert = require("assert");
+const bindingContext = vm.createContext({});
+vm.runInContext(
+	fs.readFileSync(
+		"dist/assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js",
+		"utf8",
+	),
+	bindingContext,
+);
+function configuredHeld(name) {
+	const entry = bindingContext.SRBX_KEY_BINDINGS.branch.keys[name];
+	const option = held.has("KEY_LCONTROL") || held.has("KEY_RCONTROL");
+	return (
+		!!entry &&
+		held.has("KEY_" + entry.key) &&
+		(entry.option === undefined || entry.option === option)
+	);
+}
 const dir = "dist/assets/minecraft/scripts/superrailbuilderx/";
 const source = fs.readFileSync(dir + "render_branch_builder.js", "utf8");
 function fn(name) {
@@ -195,6 +212,7 @@ context.Keyboard = new Proxy(
 	},
 );
 context.keys = {
+	isHeld: configuredHeld,
 	pressed: () => false,
 	down: () => false,
 	downOptionKey: () => held.has("KEY_LCONTROL") || held.has("KEY_RCONTROL"),

@@ -47,7 +47,7 @@ for (const ref of [
 	);
 for (const texture of model.model.textures)
 	assert.equal(texture[1], "textures/superrailbuilderx/locking.png");
-assert(client.includes('keys.register("clear", Keyboard.KEY_C'));
+assert(client.includes('keys.registerAction("clear"'));
 for (const color of ["ff66aa", "99cc33", "cc3377", "668800", "ff3333"])
 	assert(client.includes('"' + color + '"'), "locking color " + color);
 assert(client.includes("icon_locking.png"));
@@ -55,6 +55,13 @@ assert(server.includes("railLockingRequest"));
 assert(server.includes("protection_verification_failed"));
 assert(!server.includes("SRBXRailProtectionSession.run("));
 
+const bindingContext = vm.createContext({});
+vm.runInContext(
+	fs.readFileSync(root + "SRBXKeyBindings.js", "utf8"),
+	bindingContext,
+);
+assert.equal(bindingContext.SRBX_KEY_BINDINGS.locking.keys.clear.key, "C");
+assert.equal(bindingContext.SRBX_KEY_BINDINGS.locking.keys.clear.option, false);
 function fn(source, name) {
 	const start = source.indexOf("function " + name + "(");
 	assert(start >= 0, name);

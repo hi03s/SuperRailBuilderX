@@ -7,9 +7,16 @@ const root =
 const client = fs.readFileSync(root + "render_rail_delete.js", "utf8");
 const server = fs.readFileSync(root + "server_rail_delete.js", "utf8");
 assert(
-	client.includes('keys.register("clear", Keyboard.KEY_C'),
+	client.includes('keys.registerAction("clear"'),
 	"C key is registered for clearing",
 );
+const bindingContext = vm.createContext({});
+vm.runInContext(
+	fs.readFileSync(root + "SRBXKeyBindings.js", "utf8"),
+	bindingContext,
+);
+assert.equal(bindingContext.SRBX_KEY_BINDINGS.delete.keys.clear.key, "C");
+assert.equal(bindingContext.SRBX_KEY_BINDINGS.delete.keys.clear.option, false);
 function fn(source, name) {
 	const start = source.indexOf("function " + name + "(");
 	assert(start >= 0, name);

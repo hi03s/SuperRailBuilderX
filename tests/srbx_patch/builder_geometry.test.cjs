@@ -310,6 +310,14 @@ Object.assign(context, {
 		pressed: (key) => key === pressed,
 		down: () => false,
 		downOptionKey: () => ctrl,
+		isHeld: (action) => {
+			const binding = context.SRBX_KEY_BINDINGS.builder2.keys[action];
+			return (
+				!!binding &&
+				held.has(binding.key) &&
+				(binding.option === undefined || binding.option === ctrl)
+			);
+		},
 	},
 	repeatedKey: (s, key) => held.has(key),
 	handleResult: () => {},
@@ -322,6 +330,7 @@ Object.assign(context, {
 	},
 });
 vm.runInContext(read("SRBXAcceleratedRepeat"), context);
+vm.runInContext(read("SRBXKeyBindings"), context);
 vm.runInContext(read("SRBXBuilderSettings"), context);
 for (const name of [
 	"createDefaultState",

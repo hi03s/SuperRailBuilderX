@@ -20,6 +20,12 @@ SuperRailBuilderXは、KaizPatchXとAppleExtended向けのレール制作支援�
 
 このパックの使用によって生じた損害や損失について、作者は責任を負いません。
 
+## キー割り当ての変更（開発版）
+
+開発版では、ZIP内の`assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js`で各ツールのキー割り当てを変更できます。例えば`delete`内の`clear`を`{ key: "F6", option: false }`へ変更すると、撤去ツールの選択クリアだけがF6になります。`builder1`（生成A）、`builder2`（生成B）などは独立し、共通ホイールは`wheel`で設定します。
+
+`key`はLWJGLのキー名、`option: true`はそのツールの補助キー併用です。補助キーは各項目の`option: "LCONTROL"`で指定し、`NONE`でキー操作を無効にできます。マウス選択と詳細GUI内の文字入力・Tab移動・Enter適用・Escは固定です。Minecraftを終了してからZIP内の同ファイルを編集し、再起動してください。設定変更はクライアント側だけでよく、パック更新時に戻せるよう編集ファイルを控えてください。
+
 ## 動作環境
 
 - KaizPatchX 1.10.4+

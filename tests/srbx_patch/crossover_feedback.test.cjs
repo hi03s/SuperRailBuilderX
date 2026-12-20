@@ -199,7 +199,7 @@ assert.match(
 );
 assert.match(
 	fn(builder, "init"),
-	/if \(!crossoverBuilder\)\s*keys\.register\("undo"/,
+	/if \(!crossoverBuilder\)\s*keys\.registerAction\("undo"/,
 );
 assert(
 	!fn(builder, "showHelp")

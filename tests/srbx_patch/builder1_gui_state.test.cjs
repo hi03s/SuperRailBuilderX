@@ -351,6 +351,8 @@ for (const failure of [
 		sectorStart,
 		source.indexOf("\n}", sectorStart) + 2,
 	);
+	vm.createContext(context);
+	require("./key_binding_test_support.cjs")(context);
 	vm.runInNewContext(
 		fs.readFileSync(
 			"dist/assets/minecraft/scripts/superrailbuilderx/SRBXTools.js",

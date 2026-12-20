@@ -16,7 +16,7 @@ import { RailMap } from "jp.ngt.rtm.rail.util";
 import { ICommandSender } from "net.minecraft.command";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
-import { Keyboard, Mouse } from "org.lwjgl.input";
+import { Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
@@ -76,12 +76,11 @@ let body: Parts;
 function init(a: ModelSetVehicle, b: ModelObject): void {
 	void a;
 	void b;
-	keys = new InputManager();
-	keys.setOptionKey(Keyboard.KEY_LCONTROL);
-	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
-	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
-	keys.register("clear", Keyboard.KEY_C, false, "選択をクリア");
-	keys.register("apply", Keyboard.KEY_RETURN, false, "レール保護を切替");
+	keys = new InputManager("locking");
+	keys.registerAction("help", "ヘルプを表示");
+	keys.registerAction("exit", "ツールを終了");
+	keys.registerAction("clear", "選択をクリア");
+	keys.registerAction("apply", "レール保護を切替");
 	body = renderer.registerParts(new Parts("body"));
 }
 function state(entity: EntityVehicle): State {
@@ -234,7 +233,7 @@ function help(sender: ICommandSender): void {
 	NGTLog.sendChatMessage(sender, "--- SuperRailBuilderX レール保護 ---");
 	NGTLog.sendChatMessage(sender, "[右クリック] 視線先のレールを選択・解除");
 	NGTLog.sendChatMessage(sender, "[左クリック] 最後に追加した選択を解除");
-	NGTLog.sendChatMessage(sender, "[C] 選択をすべてクリア");
+	NGTLog.sendChatMessage(sender, keys.label("clear") + " 選択をすべてクリア");
 	NGTLog.sendChatMessage(sender, keys.getDescription("apply"));
 	NGTLog.sendChatMessage(sender, "選択レールの保護状態を反転します。");
 	NGTLog.sendChatMessage(sender, keys.getDescription("exit"));

@@ -11,6 +11,7 @@ const Keyboard = {
 };
 const context = {
 	Packages: {
+		jp: { ngt: { ngtlib: { io: { NGTLog: { debug: () => {} } } } } },
 		org: { lwjgl: { input: { Keyboard } } },
 		java: { lang: { System: { currentTimeMillis: () => 1 } } },
 	},

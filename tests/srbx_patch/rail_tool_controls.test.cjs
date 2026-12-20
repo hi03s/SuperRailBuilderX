@@ -1,6 +1,23 @@
 const fs = require("fs"),
 	vm = require("vm"),
 	assert = require("assert");
+const bindingContext = vm.createContext({});
+vm.runInContext(
+	fs.readFileSync(
+		"dist/assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js",
+		"utf8",
+	),
+	bindingContext,
+);
+function configuredHeld(name) {
+	const entry = bindingContext.SRBX_KEY_BINDINGS.cant.keys[name];
+	const option = held.has("KEY_LCONTROL") || held.has("KEY_RCONTROL");
+	return (
+		!!entry &&
+		held.has("KEY_" + entry.key) &&
+		(entry.option === undefined || entry.option === option)
+	);
+}
 const dir = "dist/assets/minecraft/scripts/superrailbuilderx/";
 const read = (name) => fs.readFileSync(dir + name + ".js", "utf8");
 function fn(source, name) {
@@ -68,7 +85,11 @@ const context = vm.createContext({
 		{ isKeyDown: (key) => held.has(key) },
 		{ get: (t, k) => (k in t ? t[k] : k) },
 	),
-	keys: { pressed: (key) => pressed === key, down: () => false },
+	keys: {
+		pressed: (key) => pressed === key,
+		down: () => false,
+		isHeld: configuredHeld,
+	},
 	result: () => {},
 	NGTLog: {
 		sendChatMessage: () => {},
@@ -155,7 +176,11 @@ Object.assign(context, {
 	renderer: { currentMatId: 0 },
 	refreshBroadcastRoadbeds: () => {}, // Native/broadcast behavior has its own fixture.
 	SRBXToolWheel: { update: () => false, inputBlocked: () => false },
-	keys: { update: () => {} },
+	keys: {
+		update: () => {},
+		downOptionKey: () =>
+			held.has("KEY_LCONTROL") || held.has("KEY_RCONTROL"),
+	},
 	Mouse: { isButtonDown: () => false },
 	renderAt: () => {},
 	panel: () => {},
@@ -370,6 +395,19 @@ context.render(entity, 0, 0);
 assert.equal(hovered, 1);
 // All helpers end with the chat scrolling note and use one key combination per line.
 const gui = read("SRBXToolGui");
+class ConfiguredManager {
+	constructor(tool) {
+		this.tool = tool;
+	}
+	label(name) {
+		return (
+			"[" +
+			bindingContext.SRBX_KEY_BINDINGS[this.tool].keys[name].key +
+			"]"
+		);
+	}
+}
+context.SRBXInputManager = ConfiguredManager;
 // AE expands //include with a Java regex replacement: unquoted backslashes vanish.
 vm.runInContext(
 	gui.slice(gui.indexOf("var SRBXToolGui =")).replace(/\\(.)/g, "$1"),
@@ -379,13 +417,14 @@ let messages = [];
 context.NGTLog.sendChatMessage = (sender, text) => messages.push(text);
 context.SRBXToolGui.helpFooter(host);
 assert.deepEqual(messages, [
-	"[TAB長押し] ツール切り替え（マウス・←→で選択、左クリック/離して決定）",
+	"[TAB長押し] ツール切り替え（マウス・LEFT/RIGHTで選択、左クリック/離して決定）",
 	"チャット欄を開いてスクロールすると、説明文の全文を確認できます。",
 ]);
 assert.equal(context.SRBXToolGui.formatRadius(Infinity), "直線");
 // The same include also contains the wheel title, center caption and controls.
 const wheelLabels = [];
 const wheelContext = vm.createContext({
+	SRBXInputManager: ConfiguredManager,
 	GUI_BASE_TEXTURE: "base",
 	guiRenderingDisabled: false,
 	SRBX_TOOLS: [],
@@ -413,9 +452,14 @@ wheelContext.SRBXToolGui.renderWheel(0, () => 0);
 assert.deepEqual(wheelLabels, [
 	"ツール切り替え",
 	"変更なし",
-	"左クリック・TAB解除で決定 / マウス・←→で選択",
+	"左クリック・TAB解除で決定 / マウス・LEFT/RIGHTで選択",
 ]);
 context.keys = {
+	isHeld: configuredHeld,
+	physicalDown: () => false,
+	downOptionKey: () => false,
+	label: (name) => "[" + name + "]",
+	optionLabel: () => "LCONTROL",
 	pressed: (name) => name === "help",
 	down: () => false,
 	getDescription: (name) => "[" + name + "]",

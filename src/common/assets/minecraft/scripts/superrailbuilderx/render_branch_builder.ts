@@ -19,7 +19,7 @@ import { RailMap, RailPosition } from "jp.ngt.rtm.rail.util";
 import { ICommandSender } from "net.minecraft.command";
 import { EntityPlayer } from "net.minecraft.entity.player";
 import { WeakHashMap } from "java.util";
-import { Keyboard, Mouse } from "org.lwjgl.input";
+import { Mouse } from "org.lwjgl.input";
 import { GL11 } from "org.lwjgl.opengl";
 import { SRBXInputManager as InputManager } from "./SRBXInputManager";
 import { NGTOBuilderUtil } from "../lib_srbxtoolkit_1_0/lib_NGTOBuilderUtil";
@@ -85,15 +85,14 @@ let curveDigits: Parts[] = [];
 function init(a: ModelSetVehicle, b: ModelObject): void {
 	void a;
 	void b;
-	keys = new InputManager();
-	keys.setOptionKey(Keyboard.KEY_LCONTROL);
-	keys.register("help", Keyboard.KEY_H, false, "ヘルプを表示");
-	keys.register("exit", Keyboard.KEY_Q, false, "ツールを終了");
-	keys.register("build", Keyboard.KEY_RETURN, false, "分岐レールを生成");
-	keys.register("undo", Keyboard.KEY_Z, true, "直前の生成を取り消す");
-	keys.register("snap", Keyboard.KEY_P, false, "スナップ切替");
-	keys.register("snapAngle", Keyboard.KEY_P, true, "スナップ角度変更");
-	keys.register("radius", Keyboard.KEY_O, false, "曲線半径固定切替");
+	keys = new InputManager("branch");
+	keys.registerAction("help", "ヘルプを表示");
+	keys.registerAction("exit", "ツールを終了");
+	keys.registerAction("build", "分岐レールを生成");
+	keys.registerAction("undo", "直前の生成を取り消す");
+	keys.registerAction("snap", "スナップ切替");
+	keys.registerAction("snapAngle", "スナップ角度変更");
+	keys.registerAction("radius", "曲線半径固定切替");
 	body = renderer.registerParts(new Parts("body"));
 	hoverCursor = renderer.registerParts(new Parts("selectCursor"));
 	selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
@@ -835,21 +834,32 @@ function help(sender: ICommandSender) {
 		"[右クリック] 分割点→自由点/別レール端点を選択",
 	);
 	NGTLog.sendChatMessage(sender, "[左クリック] 1段階戻る");
-	NGTLog.sendChatMessage(sender, "[P] スナップOFF→距離→ブロックを切替");
 	NGTLog.sendChatMessage(
 		sender,
-		"[Ctrl+P] 距離スナップの角度を1/5/15度に切替",
-	);
-	NGTLog.sendChatMessage(sender, "[O] 半径固定を切替");
-	NGTLog.sendChatMessage(sender, "[←] 固定半径を減少（1m、長押しで10m）");
-	NGTLog.sendChatMessage(sender, "[→] 固定半径を増加（1m、長押しで10m）");
-	NGTLog.sendChatMessage(
-		sender,
-		"[Ctrl+←] 固定半径を減少（100m単位、長押し加速なし）",
+		keys.label("snap") + " スナップOFF→距離→ブロックを切替",
 	);
 	NGTLog.sendChatMessage(
 		sender,
-		"[Ctrl+→] 固定半径を増加（100m単位、長押し加速なし）",
+		keys.label("snapAngle") + " 距離スナップの角度を1/5/15度に切替",
+	);
+	NGTLog.sendChatMessage(sender, keys.label("radius") + " 半径固定を切替");
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("radiusDecrease") + " 固定半径を減少（1m、長押しで10m）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("radiusIncrease") + " 固定半径を増加（1m、長押しで10m）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("radiusDecreaseFast") +
+			" 固定半径を減少（100m単位、長押し加速なし）",
+	);
+	NGTLog.sendChatMessage(
+		sender,
+		keys.label("radiusIncreaseFast") +
+			" 固定半径を増加（100m単位、長押し加速なし）",
 	);
 	NGTLog.sendChatMessage(sender, keys.getDescription("build"));
 	NGTLog.sendChatMessage(sender, keys.getDescription("undo"));
@@ -920,13 +930,20 @@ function input(
 		}
 		s.locked = !s.locked;
 	}
-	const ctrl = keys.downOptionKey();
+	const ctrl =
+		keys.isHeld("radiusIncreaseFast") || keys.isHeld("radiusDecreaseFast");
 	const radiusDelta = s.radiusRepeat.update(
 		Date.now(),
 		s.awaiting || !s.locked
 			? 0
-			: Number(Keyboard.isKeyDown(Keyboard.KEY_RIGHT)) -
-					Number(Keyboard.isKeyDown(Keyboard.KEY_LEFT)),
+			: Number(
+					keys.isHeld("radiusIncrease") ||
+						keys.isHeld("radiusIncreaseFast"),
+				) -
+					Number(
+						keys.isHeld("radiusDecrease") ||
+							keys.isHeld("radiusDecreaseFast"),
+					),
 		ctrl ? 100 : 1,
 		!ctrl,
 	);

@@ -2,12 +2,20 @@
 
 利用者向けの操作説明は `docs/user-guide/` の各ツール説明書を参照してください。
 
+## ユーザー編集用キー割り当て（2026-12-20）
+
+現在の方式は`SRBXKeyBindings.ts`から配布される`assets/minecraft/scripts/superrailbuilderx/SRBXKeyBindings.js`の直接編集。11ツールを別セクションに分け、操作名ごとにLWJGLキー名と補助キー条件を定義する。生成A/B/渡り線は描画スクリプトを共有しているが、モデルのinitで別設定を選ぶ。共通ホイールだけは`wheel`セクションを使う。
+
+SRBXInputManagerは設定から登録・直接長押し判定・キー表示を解決する。通常と高速操作を別キーへ変更でき、各ツールの補助キーも独立。左右Ctrlは同じ補助キーとして扱い、NONE/不明なキーは操作を無効化、不明名は診断を1回だけ出す。押下/解放/長押しの状態はSRBX側に保持し、参照専用ツールキットは変更していない。ホイールの入力隔離・解放・版不一致時の終了操作も設定を参照する。標準キー登録・configファイル・イベントリスナーは追加していない。
+
+GUI文字入力の標準キー操作とマウス選択は固定。利用者向けの編集方法はトップREADMEと同梱readmeへ記載。実機での再起動後反映は未確認。以前の標準キー設定案は開発者の中止指示で採用せず、以下は当時の調査資料として残す。
+
 ## 標準キー設定への登録可否（2026-12-20調査、未実装）
 
 担当: ローカルCodex。追加Modなしでも、クライアントスクリプトからMinecraftのKeyBindingを作り、ForgeのClientRegistry.registerKeyBindingへ登録する方式は実装候補になる。「モデルパックだから標準設定へ登録できない」という制限ではない。ただし登録・保存・再起動復元の実機試作は未実施で、動作保証済みという結論ではない。
 
 - ローカルの生成型でKaiz/1.7.10と1.12.2両方のKeyBindingのコンストラクタ、getKeyCode/setKeyCode、GameSettingsのkeyBindings/loadOptions/saveOptionsを確認した。ローカルForge JARのjavapでも、1.7.10のcpw.mods.fml.client.registry.ClientRegistryと1.12.2のnet.minecraftforge.fml.client.registry.ClientRegistryが登録キーをGameSettings.keyBindingsへ追加することを確認した。ターゲット間の名前差はcompat層で扱う。
-- 現在はlib_InputManagerが固定キーコードを保持し、Keyboard.isKeyDownで判定する。SRBXInputManagerは左右Ctrl対応だけを追加する。変更する際は参照専用ツールキットを触らず、SRBX側で登録済みキーの設定値を読む仕組みに移す。各ツール・ホイール内の直接判定、長押し/リピート、ヘルプのキー名表示も揃える必要がある。
+- 調査時点ではlib_InputManagerが固定キーコードを保持し、Keyboard.isKeyDownで判定し、SRBXInputManagerは左右Ctrl対応だけを追加していた。標準設定方式を採用する場合には、SRBX側で登録済みキーの設定値を読む仕組みと、各ツール・ホイール内の直接判定、長押し/リピート、ヘルプ表示の追従が必要になる。
 - 同じ機能のキーはツール共通で登録し、全ツールのinitやパック再読み込みで二重登録しない。モデルスクリプトの初期化時点とGameSettingsの設定読込時点の順序を確認し、遅延登録でも既存の保存値を復元できる方式を試作する。無条件のloadOptions再実行には他設定への副作用があり、採用を決めていない。起動直後の設定画面への表示、変更保存、再起動後の復元、ツール未使用時の保存、再読み込みを検証する。
 - 1.12.2はKeyModifier/競合コンテキストAPIがあるが、1.7.10は同じAPIを持たない。共通操作では「主キー＋別途設定する補助キー」の構成も候補とし、Ctrl併用操作と競合表示の仕様を詰める。SRBX操作はツール使用中だけ有効にする。
 - 今回は可否調査だけで、スクリプト・Mod・パッチ・成果物は変更していない。実装する場合もSRBXPatchの用途へ追加せず、SRBXのクライアント処理とcompat層でまず試作する。
