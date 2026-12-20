@@ -14,7 +14,7 @@
 
 ## 作業中
 
-- 2026-12-20 ローカルCodex: 標準キー設定への登録、config保存・復元、全ツールの入力と表示の追従を実装・検証し、開発ZIPを更新する。
+- 作業なし。
 
 ## 優先確認事項
 
@@ -34,6 +34,7 @@
 
 ## 直近の完了
 
+- 2026-12-20 ローカルCodex: キー設定機能は開発者の中止指示により未コミットの実装を取り消した。従来のキー操作・開発ZIPを維持。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-20 ローカルCodex: 標準キー設定は両版のForge APIでスクリプトから登録できる見込み。初期化・保存復元・重複登録とCtrl互換は試作が必要。調査のみ、未実装。[実装資料](development/rail-tool-implementation.md)・[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-12 ローカルCodex: compatスコープ間で変更記録が分離する自動保護欠落を修正。旧ビルドで失敗する配布JS回帰とJava8/Nashorn試験を追加し、4build/全21テスト群・開発ZIP照合成功。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-12 ローカルCodex: 優先事項を確認済みへ整理し、1.1.1の本文・成果物・検証を準備。Draft生成は`v1.1.1`タグの[リリースActions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.1)へ委任し、起動確認で終了する運用へ変更。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
