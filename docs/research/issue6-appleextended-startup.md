@@ -1,6 +1,44 @@
 # Issue #6: AE 2.5.5でモデルパックの読み込みが完了しない
 
-2026-12-24、担当: ローカルCodex。[Issue #6](https://github.com/hi03s/SuperRailBuilderX/issues/6)。**現時点では原因未確定・実機再検証待ち。** 起動時キーAPI参照の遅延と段階診断を含む開発版を準備したが、解決確認済みとは扱わない。
+2026-12-24、担当: ローカルCodex。[Issue #6](https://github.com/hi03s/SuperRailBuilderX/issues/6)。**報告環境の停止原因は未確定。** 開発者のAE 2.5.5環境では診断版の起動完了を確認したが、報告側とSRBXの内容も異なるため、解決確認済みとは扱わない。
+
+## 非停止環境との比較（latest-AE2.log）
+
+開発者から「この環境では停止しなかった」と提出された`logs/latest-AE2.log`を、Issue添付の元ログと比較した。末尾・全例外/Caused byを確認し、原ログは変更・削除していない。
+
+| 項目 | Issue報告側・停止 | 開発者環境・完了 |
+| --- | --- | --- |
+| AE | 2.5.5 | 2.5.5 |
+| SRBX | `SuperRailBuilderX-v1.1.2.zip`、12/23の公開版相当、診断ログなし | `SuperRailBuilderX-1.1.2.zip`、段階診断ありの開発版 |
+| NGTOBuilder2 | ZIP列挙では確認できず、版は不明 | `NGTOBuilder2.4.0.zip` |
+| SuperRailBuilder3 | ZIP列挙では確認できず | `SuperRailBuilder3 (6).zip` |
+| Forge | 14.23.5.2859 | 14.23.5.2860 |
+| Java | Temurin 8u514 | Temurin 8u504 |
+| ZIP列挙数 / 登録JSON | 58 / 1690 | 11 / 481 |
+| ヒープ上限 | 12GiB | 16GiB |
+| 固有の追加Mod例 | VanillaFix、ATSAssistMod、ChickenChunks、CodeChickenLib、AW/ARAD/ARISほか | WorldEdit、WorldEdit CUI |
+| 読込完了 | 完了記録なし | `Model load time:17528ms` |
+
+ZIP名はログ上の名前であり、内容ハッシュや全パック内の版メタデータではない。展開済みフォルダーや改名ZIPもあり得るため、「ZIP記録なし」を「未導入」と断定しない。JSON件数はモデルの複雑さや読込時間に比例する指標ではない。
+
+### NGTOBuilder2について
+
+- 正常側ではNGTOBuilder2.4.0とSRBXの同居が成立する。ローカルの当該NGTO ZIPと配布候補SRBX v1.1.2を読み取り専用で照合し、共通エントリーはreadme.txtだけ、スクリプト/モデル/テクスチャのパス衝突はなかった。NGTO側ライブラリは`lib_ngtobuilder2`、SRBX側は`lib_srbxtoolkit_1_0`で分かれている。
+- 停止側の58 ZIPにNGTOBuilder名はなく、「古いNGTOBuilder2.1が混在している」と推測する根拠はない。[過去のIssue #3](issue3-multiplayer-tool-crash.md)は同名の共有ライブラリから描画関数が欠落するクラッシュで、今回の無出力の起動停止へそのまま当てはめない。
+- SRBXのソースにも旧NGTOライブラリ名や外部`ngtobuilder2/`リソース参照は見つからず、今回のZIP内include参照は全件解決済み。NGTOBuilder2を追加すれば直る、という依存関係も確認できていない。
+
+### 優先して切り分ける差
+
+1. **SRBX自体の内容差。** 同じ1.1.2表記でも、正常側には今回の遅延対策と段階診断がある。環境差だけで正常になったとは判断できない。まず開発者の同じ環境で公開版v1.1.2も起動するか、報告側の同じ環境で診断版が起動するかを確認する。Java/Mod/パックを同時に変更しない。
+2. **JVMの特殊設定。** 報告側だけに`-XX:-UseCodeCacheFlushing`、`-XX:-UseBimorphicInlining`、`-XX:TieredStopAtLevel=1`がある。コードキャッシュの回収無効化は、満杯になった場合にJITコンパイルを停止させるため、標準へ戻す比較候補になる。[Oracle Java 8の説明](https://docs.oracle.com/javase/8/embedded/develop-apps-platforms/codecache.htm)。ただしコードキャッシュ枯渇/Compiler disabled/OOM/GC overheadの記録はない。ローカルJava8u504ではReservedCodeCacheSizeは両条件とも240MiBで、これを48MiBへ減ったとは扱わない。同じ展開済みSRBXのコンパイルは標準約3.42秒、上記3フラグのみ適用して約3.94秒で完了し、引数だけで停止は再現していない。これは報告者の全環境やJava8u514を再現する試験ではない。
+3. **停止側だけの追加Mod/モデル資源。** VanillaFix等の追加Modと、より多いパックによる初期化順・並列実行・負荷の違いは候補だが、特定Modの不具合と断定できない。報告側の`600VsMultitypeOverheadwire_2024.1111.zip`には、ZIPエントリー名のデコード中に`IllegalArgumentException: MALFORMED`が実際に出る。まず一時除外/配布元の正しい版との比較を行う対象になる。ただしこのエラーの後もJSON登録へ進んでおり、これだけで停止原因を証明しない。
+4. **パックの版違い併存。** 報告側には`koke_localPack_v6.0.zip`と`koke_localPack_v6.01.zip`、`[RTM]Baru'sRail.zip`と`BarusRail_v3.1.1.zip`が並ぶ。ファイル名だけでは重複パックなのか別役割なのか分からないため、中身の同名リソース/同名モデルの有無を確認する候補に留める。確認せず一方を不要と決めたり、ファイルを削除しない。
+
+AEのmodule-info.class読取エラーやRTMの一部モデル欠落は正常側にも出ている。その警告だけを根拠にAE JAR破損や今回の停止を診断しない。12GiB/16GiBは上限の差であり、報告側がメモリ不足だったという証拠ではない。
+
+### 正常側で確認できた範囲
+
+段階ログでは全11ツール分の描画initが完了し、11件のサーバースクリプト評価も完了している。19:26:00にモデル読込完了、19:26:01に既存の描画補正がfailed=0で終了し、19:26:14に通常の終了処理へ進む。AE 2.5.5で診断版が起動できることは確認できたが、レール編集・保護・キー再割当の実機確認まで行った証拠ではない。報告側で再発した場合は引き続き停止中のThread.printが最も直接的な切り分け資料になる。
 
 ## 報告とログ
 
