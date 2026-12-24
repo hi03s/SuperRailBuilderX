@@ -15,7 +15,7 @@
 
 ## 作業中
 
-- 作業なし。
+- 2026-12-24 ローカルCodex: [Issue #6](https://github.com/hi03s/SuperRailBuilderX/issues/6)の報告と関連処理を調査し、修正・回帰検証・開発ZIP更新を行う。
 
 ## 優先確認事項
 
