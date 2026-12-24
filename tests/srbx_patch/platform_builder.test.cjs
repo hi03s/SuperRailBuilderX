@@ -61,6 +61,7 @@ const compat = {
 	},
 };
 const context = vm.createContext({
+	SRBXStartupDiagnostics: { mark() {} },
 	Packages: {
 		jp: {
 			ngt: {

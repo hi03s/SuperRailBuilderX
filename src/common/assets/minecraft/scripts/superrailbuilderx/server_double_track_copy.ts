@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
@@ -289,3 +290,5 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		NGTOBuilderUtil.resetJsonData(dataMap, "doubleTrackCopyRequest");
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_double_track_copy", "evaluated");

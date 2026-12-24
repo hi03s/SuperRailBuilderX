@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
 import { SRBXToolGui } from "./SRBXToolGui";
@@ -63,21 +64,30 @@ let digits: Parts[];
 const states: WeakHashMap<EntityVehicle, SplitterState> = new WeakHashMap();
 
 function init(par1: ModelSetVehicle, par2: ModelObject): void {
-	void par1;
-	void par2;
-	keys = new InputManager("splitter");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("split", "選択位置で線路を分割");
-	keys.registerAction("undo", "直前の分割を取り消す");
-	body = renderer.registerParts(new Parts("body"));
-	hoverCursor = renderer.registerParts(new Parts("selectCursor"));
-	selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
-	decimalDot = renderer.registerParts(new Parts("distancePanel_decimal"));
-	meter = renderer.registerParts(new Parts("distancePanel_M"));
-	digits = [];
-	for (let i = 0; i <= 9; i++)
-		digits.push(renderer.registerParts(new Parts(`distancePanel_${i}`)));
+	SRBXStartupDiagnostics.mark("render_rail_splitter", "init_begin");
+	try {
+		void par1;
+		void par2;
+		keys = new InputManager("splitter");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("split", "選択位置で線路を分割");
+		keys.registerAction("undo", "直前の分割を取り消す");
+		body = renderer.registerParts(new Parts("body"));
+		hoverCursor = renderer.registerParts(new Parts("selectCursor"));
+		selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
+		decimalDot = renderer.registerParts(new Parts("distancePanel_decimal"));
+		meter = renderer.registerParts(new Parts("distancePanel_M"));
+		digits = [];
+		for (let i = 0; i <= 9; i++)
+			digits.push(
+				renderer.registerParts(new Parts(`distancePanel_${i}`)),
+			);
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_rail_splitter", error);
+		throw error;
+	}
+	SRBXStartupDiagnostics.mark("render_rail_splitter", "init_complete");
 }
 
 function getState(entity: EntityVehicle): SplitterState {
@@ -690,3 +700,5 @@ function render(
 		renderToolGui(guiTarget);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_rail_splitter", "evaluated");

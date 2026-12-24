@@ -29,12 +29,13 @@ let wheelRetryPending = false;
 let wheelRetryAt = 0;
 
 export class SRBXToolWheel {
-	private static keys = new SRBXInputManager("wheel");
+	private static keys: SRBXInputManager = null;
 	static inputBlocked(): boolean {
 		return wheelInputBlocked;
 	}
 	static update(entity: EntityVehicle, primaryPass: boolean): boolean {
-		const wheelKeys = this.keys;
+		const wheelKeys =
+			this.keys || (this.keys = new SRBXInputManager("wheel"));
 		const toolKeys = SRBXInputManager.forModel(
 			SRBXApiCompat.getToolModel(entity),
 		);

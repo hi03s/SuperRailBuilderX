@@ -128,6 +128,7 @@ function fixture(onUpdateScript) {
 		),
 		NGTOBuilderUtil: util,
 		NGTLog: { debug() {}, sendChatMessage() {} },
+		SRBXStartupDiagnostics: { mark() {} },
 		EntityPlayer: class {},
 		VERSION: packageVersion,
 		hosts: { get: () => host, put() {} },

@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { SRBXEndpointSlide, SlideRequest } from "./SRBXEndpointSlide";
@@ -1062,3 +1063,5 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		}
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_rail_mover", "evaluated");

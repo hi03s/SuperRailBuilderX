@@ -29,6 +29,7 @@
 - [AEの重複区間と自動分割境界](research/appleextended-overlap-rail-patch.md)
 - [カント付きカーブの段差・描画の乱れ（Issue #2）](research/cant-curve-rendering.md)
 - [GUIの描画Mod互換性](research/gui-rendering-compatibility.md)
+- [Issue #6: AE 2.5.5のモデルパック読込停止](research/issue6-appleextended-startup.md)
 - [端点移動時のアンカー長と比率補正](research/rail-mover-anchor-scaling.md)
 - [生成A/Bの共通数値入力メニューとCustomForm調査](research/rail-parameter-menu.md)
 - [生成Bの近似緩和曲線と最短緩和長の設計](research/transition-curve-design.md)

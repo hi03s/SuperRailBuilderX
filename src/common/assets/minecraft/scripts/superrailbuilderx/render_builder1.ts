@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXCrossoverGeometry, SRBXCrossoverPlan } from "./SRBXCrossoverPlan";
 import { SRBXCrossoverClient } from "./SRBXCrossoverClient";
@@ -143,96 +144,121 @@ const states: WeakHashMap<EntityVehicle, BuilderState> = new WeakHashMap();
 const loggedScanErrors: { [key: string]: boolean } = {};
 
 function init(par1: ModelSetVehicle, par2: ModelObject): void {
-	void par1;
-	void par2;
-	crossoverBuilder =
-		String(par1.getConfig().getName()) ===
-		"SuperRailBuilderX_CrossoverBuilder";
-	builderB =
-		crossoverBuilder ||
-		String(par1.getConfig().getName()) === "SuperRailBuilderX_builder2";
-	SRBXPatchBootstrap.start();
-	keys = new InputManager(
-		crossoverBuilder ? "crossover" : builderB ? "builder2" : "builder1",
-	);
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("build", "レールを生成");
-	if (builderB && !crossoverBuilder)
+	SRBXStartupDiagnostics.mark("render_builder1", "init_begin");
+	try {
+		void par1;
+		void par2;
+		crossoverBuilder =
+			String(par1.getConfig().getName()) ===
+			"SuperRailBuilderX_CrossoverBuilder";
+		builderB =
+			crossoverBuilder ||
+			String(par1.getConfig().getName()) === "SuperRailBuilderX_builder2";
+		SRBXPatchBootstrap.start();
+		keys = new InputManager(
+			crossoverBuilder ? "crossover" : builderB ? "builder2" : "builder1",
+		);
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("build", "レールを生成");
+		if (builderB && !crossoverBuilder)
+			keys.registerAction(
+				"settings",
+				builderSettingsText(
+					"751f 6210 42 306e 8a2d 5b9a 753b 9762 3092 958b 304f",
+				),
+			);
 		keys.registerAction(
-			"settings",
-			builderSettingsText(
-				"751f 6210 42 306e 8a2d 5b9a 753b 9762 3092 958b 304f",
-			),
+			"clear",
+			crossoverBuilder
+				? "長さ・半径・間隔・高さと選択をリセット"
+				: "選択を全解除",
 		);
-	keys.registerAction(
-		"clear",
-		crossoverBuilder
-			? "長さ・半径・間隔・高さと選択をリセット"
-			: "選択を全解除",
-	);
-	keys.registerAction("reset", "全状態をリセット");
-	keys.registerAction("snap", "スナップOFF→距離→ブロック");
-	keys.registerAction("snapAngle", "距離スナップの角度を変更");
-	keys.registerAction("radiusLock", "曲線半径固定ON/OFF");
-	if (builderB && !crossoverBuilder)
-		keys.registerAction(
-			"curveQuickSettings",
-			"生成Bの軌間・速度を簡易設定",
+		keys.registerAction("reset", "全状態をリセット");
+		keys.registerAction("snap", "スナップOFF→距離→ブロック");
+		keys.registerAction("snapAngle", "距離スナップの角度を変更");
+		keys.registerAction("radiusLock", "曲線半径固定ON/OFF");
+		if (builderB && !crossoverBuilder)
+			keys.registerAction(
+				"curveQuickSettings",
+				"生成Bの軌間・速度を簡易設定",
+			);
+		keys.registerAction("radiusIncrease", "曲線半径+1m");
+		keys.registerAction("radiusDecrease", "曲線半径-1m");
+		keys.registerAction("radiusIncreaseFast", "曲線半径+100m");
+		keys.registerAction("radiusDecreaseFast", "曲線半径-100m");
+		keys.registerAction("heightUp", "目標勾配+1‰");
+		keys.registerAction("heightDown", "目標勾配-1‰");
+		keys.registerAction("heightUpFine", "縦曲線半径+1000m");
+		keys.registerAction("heightDownFine", "縦曲線半径-1000m");
+		if (builderB) keys.registerAction("lengthDecrease", "生成長-0.1m");
+		if (builderB)
+			keys.registerAction(
+				"lengthIncrease",
+				"生成長+0.1m（長押しで加速）",
+			);
+		keys.registerAction("startHeightUp", "始点選択高さ+1/16m");
+		keys.registerAction("startHeightDown", "始点選択高さ-1/16m");
+		keys.registerAction("startHeightUpFast", "始点選択高さ+1m");
+		keys.registerAction("startHeightDownFast", "始点選択高さ-1m");
+		if (builderB)
+			keys.registerAction(
+				"lengthDecreaseFast",
+				"生成長-10m（長押しで加速）",
+			);
+		if (builderB)
+			keys.registerAction(
+				"lengthIncreaseFast",
+				"生成長+10m（長押しで加速）",
+			);
+		if (!crossoverBuilder)
+			keys.registerAction("slopeGroundAlign", "0‰側を地上レール高へ延長");
+		if (!crossoverBuilder)
+			keys.registerAction("undo", "直前の生成を取り消す");
+		body = renderer.registerParts(new Parts("body"));
+		selectCursor = renderer.registerParts(new Parts("selectCursor"));
+		selectCursorMarker = renderer.registerParts(
+			new Parts("selectCursorMarker"),
 		);
-	keys.registerAction("radiusIncrease", "曲線半径+1m");
-	keys.registerAction("radiusDecrease", "曲線半径-1m");
-	keys.registerAction("radiusIncreaseFast", "曲線半径+100m");
-	keys.registerAction("radiusDecreaseFast", "曲線半径-100m");
-	keys.registerAction("heightUp", "目標勾配+1‰");
-	keys.registerAction("heightDown", "目標勾配-1‰");
-	keys.registerAction("heightUpFine", "縦曲線半径+1000m");
-	keys.registerAction("heightDownFine", "縦曲線半径-1000m");
-	if (builderB) keys.registerAction("lengthDecrease", "生成長-0.1m");
-	if (builderB)
-		keys.registerAction("lengthIncrease", "生成長+0.1m（長押しで加速）");
-	keys.registerAction("startHeightUp", "始点選択高さ+1/16m");
-	keys.registerAction("startHeightDown", "始点選択高さ-1/16m");
-	keys.registerAction("startHeightUpFast", "始点選択高さ+1m");
-	keys.registerAction("startHeightDownFast", "始点選択高さ-1m");
-	if (builderB)
-		keys.registerAction("lengthDecreaseFast", "生成長-10m（長押しで加速）");
-	if (builderB)
-		keys.registerAction("lengthIncreaseFast", "生成長+10m（長押しで加速）");
-	if (!crossoverBuilder)
-		keys.registerAction("slopeGroundAlign", "0‰側を地上レール高へ延長");
-	if (!crossoverBuilder) keys.registerAction("undo", "直前の生成を取り消す");
-	body = renderer.registerParts(new Parts("body"));
-	selectCursor = renderer.registerParts(new Parts("selectCursor"));
-	selectCursorMarker = renderer.registerParts(
-		new Parts("selectCursorMarker"),
-	);
-	snapCursorMarker = renderer.registerParts(new Parts("snapCursorMarker"));
-	selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
-	selectedLine = renderer.registerParts(new Parts("selectedLine"));
-	cantLine = renderer.registerParts(new Parts("cantLine"));
-	directionMarkers = [];
-	for (let i = 0; i < 8; i++)
-		directionMarkers.push(renderer.registerParts(new Parts(`marker${i}`)));
-	curvePanelRadius = renderer.registerParts(new Parts("curvePanel_Radius"));
-	curvePanelLeft = renderer.registerParts(new Parts("curvePanel_L"));
-	curvePanelRight = renderer.registerParts(new Parts("curvePanel_R"));
-	curvePanelMeter = renderer.registerParts(new Parts("curvePanel_m"));
-	curvePanelInfinity = renderer.registerParts(
-		new Parts("curvePanel_infinity"),
-	);
-	curvePanelDigits = [];
-	slopePanelDigits = [];
-	for (let i = 0; i <= 9; i++) {
-		curvePanelDigits.push(
-			renderer.registerParts(new Parts(`curvePanel_${i}`)),
+		snapCursorMarker = renderer.registerParts(
+			new Parts("snapCursorMarker"),
 		);
-		slopePanelDigits.push(
-			renderer.registerParts(new Parts(`slopePanel_${i}`)),
+		selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
+		selectedLine = renderer.registerParts(new Parts("selectedLine"));
+		cantLine = renderer.registerParts(new Parts("cantLine"));
+		directionMarkers = [];
+		for (let i = 0; i < 8; i++)
+			directionMarkers.push(
+				renderer.registerParts(new Parts(`marker${i}`)),
+			);
+		curvePanelRadius = renderer.registerParts(
+			new Parts("curvePanel_Radius"),
 		);
+		curvePanelLeft = renderer.registerParts(new Parts("curvePanel_L"));
+		curvePanelRight = renderer.registerParts(new Parts("curvePanel_R"));
+		curvePanelMeter = renderer.registerParts(new Parts("curvePanel_m"));
+		curvePanelInfinity = renderer.registerParts(
+			new Parts("curvePanel_infinity"),
+		);
+		curvePanelDigits = [];
+		slopePanelDigits = [];
+		for (let i = 0; i <= 9; i++) {
+			curvePanelDigits.push(
+				renderer.registerParts(new Parts(`curvePanel_${i}`)),
+			);
+			slopePanelDigits.push(
+				renderer.registerParts(new Parts(`slopePanel_${i}`)),
+			);
+		}
+		slopePanelSlope = renderer.registerParts(new Parts("slopePanel_slope"));
+		slopePanelPermil = renderer.registerParts(
+			new Parts("slopePanel_permil"),
+		);
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_builder1", error);
+		throw error;
 	}
-	slopePanelSlope = renderer.registerParts(new Parts("slopePanel_slope"));
-	slopePanelPermil = renderer.registerParts(new Parts("slopePanel_permil"));
+	SRBXStartupDiagnostics.mark("render_builder1", "init_complete");
 }
 
 function createDefaultState(): BuilderState {
@@ -2663,3 +2689,5 @@ function getCrossoverPlan(
 	}
 	return SRBXCrossoverGeometry.flat(plan.points) ? plan : null;
 }
+
+SRBXStartupDiagnostics.mark("render_builder1", "evaluated");

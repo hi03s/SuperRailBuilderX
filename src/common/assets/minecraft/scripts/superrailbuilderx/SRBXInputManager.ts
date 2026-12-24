@@ -7,6 +7,7 @@ import { SRBX_KEY_BINDINGS, SRBXToolKeyBindings } from "./SRBXKeyBindings";
 /** Tool-local bindings; never registers vanilla keys or modifies the toolkit. */
 export class SRBXInputManager extends InputManager {
 	private config: SRBXToolKeyBindings;
+	private optionResolved = false;
 	private descriptions: { [name: string]: string } = {};
 	private actions: {
 		[name: string]: { current: boolean; previous: boolean; at: number };
@@ -37,8 +38,14 @@ export class SRBXInputManager extends InputManager {
 		super();
 		if (tool) {
 			this.config = SRBX_KEY_BINDINGS[tool];
-			this.setOptionKey(this.resolve(this.config && this.config.option));
 		}
+	}
+	getOptionKeyCode(): number {
+		if (this.tool && !this.optionResolved) {
+			this.setOptionKey(this.resolve(this.config && this.config.option));
+			this.optionResolved = true;
+		}
+		return super.getOptionKeyCode();
 	}
 	private resolve(name: string): number {
 		const code = typeof name === "string" ? Keyboard.getKeyIndex(name) : 0;
@@ -55,7 +62,8 @@ export class SRBXInputManager extends InputManager {
 		return code;
 	}
 	keyCode(name: string): number {
-		const binding = this.config && this.config.keys[name];
+		const binding =
+			this.config && this.config.keys && this.config.keys[name];
 		return this.resolve(binding && binding.key);
 	}
 	physicalDown(name: string): boolean {
@@ -66,7 +74,8 @@ export class SRBXInputManager extends InputManager {
 		return this.acceptsModifier(name) && this.physicalDown(name);
 	}
 	private acceptsModifier(name: string): boolean {
-		const binding = this.config && this.config.keys[name];
+		const binding =
+			this.config && this.config.keys && this.config.keys[name];
 		return (
 			!!binding &&
 			(binding.option === undefined ||
@@ -83,7 +92,6 @@ export class SRBXInputManager extends InputManager {
 	registerAction(name: string, description: string): void {
 		this.descriptions[name] = description;
 		this.actions[name] = { current: false, previous: false, at: 0 };
-		this.keyCode(name);
 	}
 	update(): void {
 		if (!this.tool) {
@@ -130,7 +138,8 @@ export class SRBXInputManager extends InputManager {
 			: "NONE";
 	}
 	label(name: string): string {
-		const binding = this.config && this.config.keys[name];
+		const binding =
+			this.config && this.config.keys && this.config.keys[name];
 		const code = this.keyCode(name);
 		return (
 			"[" +
@@ -144,7 +153,17 @@ export class SRBXInputManager extends InputManager {
 		return this.label(name) + " " + (this.descriptions[name] || "");
 	}
 	downOptionKey(): boolean {
-		if (this.tool && this.getOptionKeyCode() <= 0) return false;
+		if (this.tool) {
+			const code = this.getOptionKeyCode();
+			return (
+				code > 0 &&
+				(Keyboard.isKeyDown(code) ||
+					(code === Keyboard.KEY_LCONTROL &&
+						Keyboard.isKeyDown(Keyboard.KEY_RCONTROL)) ||
+					(code === Keyboard.KEY_RCONTROL &&
+						Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)))
+			);
+		}
 		return (
 			super.downOptionKey() ||
 			(this.getOptionKeyCode() === Keyboard.KEY_LCONTROL &&

@@ -1,5 +1,15 @@
 # 2026年12月の作業履歴
 
+## 2026-12-24 ローカルCodex: Issue #6のAE 2.5.5起動停止を調査し診断版を準備
+
+- 開始記録`1e443d1`をpush後、[Issue #6](https://github.com/hi03s/SuperRailBuilderX/issues/6)の本文と添付latest.logを取得。末尾と全FATAL/例外/Caused byを確認した。Java8u514/Forge2859でJSON1690件登録と時刻表読込まで進み、SRBXのスクリプト例外や停止中のスレッド情報はない。別Mod/モデル等の例外をSRBX停止の原因とは断定せず、原ログをキャッシュに保持しGitへ追加・削除していない。
+- AE v2.5.5の実ソースと2.5.4比較を確認し、関連するJavaScript読込APIの破壊的変更は見つからなかった。distのinclude循環もない。render_builder1の展開概算は旧1.1.1約13.59MB→1.1.2約13.79MB（約1.5%増）で、巨大展開はキー追加前から存在する。全展開をJava8 Nashornで約4.4秒でコンパイルし、ゲーム依存stubでの全体評価も約3.5秒で成功。実MC/AEクラス解決・同期・native APIまで含む再現はできていないため、原因未確定を維持する。
+- 予防対策としてSRBXInputManager生成/キー登録時のキー名解決を遅延し、補助キーも最初に必要になるまで解決しない。ホイールのManagerも入力更新まで生成しない。Issueとの因果は未確定で、解決済みとは記録しない。参照ツールキットは変更していない。
+- 19本のモデルスクリプトの最初のinclude/評価末尾/描画initへ`[SuperRailBuilderX startup]`段階診断を追加。init例外では診断後も同じ例外を伝播し、診断自身の失敗は抑止。追加worker/timerやワールド/レール走査はない。既存モデル構築API・ワールド変更・SRBXPatchの機能は変更していない。
+- 全4ターゲットbuild/全21テスト群成功（JAVA8_HOMEを指定、既存Java8/Nashorn試験含む）。新回帰は起動中にキーAPIを呼ぶと失敗するmockでクラス評価/Manager生成/登録/実モデルinit成功を検証。init失敗時の例外同一性と誤った完了ログの防止、診断ロガー例外ガードも確認。既存4テストの診断依存mockを補い、変更分Prettier・差分確認成功。型生成は既知のJitPack制約で再試行していない。
+- 開発ZIP`artifacts/SuperRailBuilderX-1.1.2.zip`更新（177ファイル/448936 bytes、340 include参照、SHA-256 `c931c067249dcb075ef2b6c3cb57fdd6bf6d6fdaf36b63c8603c86a9cd426fa4`）。診断JSと最新readmeを含む全件dist一致、XCF/TS/class/JAR非同梱を確認。配布候補v1.1.2 ZIPとパッチJARはハッシュ不変、利用者編集JSも維持。公開タグ/Assets/稼働サーバーは変更せず、リリース操作なし。
+- 未実施: 問題環境での実機再現/解決確認。最新開発ZIPの再試験と、再発時に同じ起動のlatest.logおよび停止中の`jcmd <PID> Thread.print -l`を`logs/issue6/`へ提出する手順を調査資料へ記載。段階ログとスレッドを突き合わせて本修正を判断する。Issue/上流コメントは投稿せず開発者に任せる。
+
 ## 2026-12-20 ローカルCodex: 1.1.2へ更新しDraft生成を準備
 
 - 開始記録`af82127`をpush後に着手。1.1.1以降の差分を確認し、1.1.2の本文は自動保護欠落の修正とツール別キー割り当てスクリプトに絞った。中止した標準キー設定/config案を実装済みとして載せていない。

@@ -63,6 +63,7 @@ const api = {
 	},
 };
 const ctx = vm.createContext({
+	SRBXStartupDiagnostics: { mark() {} },
 	Packages: {
 		java: { util: { WeakHashMap: WeakMap } },
 		jp: {

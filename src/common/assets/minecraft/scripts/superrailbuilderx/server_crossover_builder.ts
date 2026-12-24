@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
@@ -113,3 +114,5 @@ function onUpdate(entity: EntityVehicle, executer: ScriptExecuter): void {
 		NGTOBuilderUtil.resetJsonData(d, "crossoverBuilderRequest");
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_crossover_builder", "evaluated");

@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailHighlight } from "./SRBXRailHighlight";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
@@ -36,14 +37,21 @@ let keys: InputManager;
 let body: Parts;
 
 function init(a: ModelSetVehicle, b: ModelObject): void {
-	void a;
-	void b;
-	keys = new InputManager("delete");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("clear", "選択をクリア");
-	keys.registerAction("apply", "選択したレールを撤去");
-	body = renderer.registerParts(new Parts("body"));
+	SRBXStartupDiagnostics.mark("render_rail_delete", "init_begin");
+	try {
+		void a;
+		void b;
+		keys = new InputManager("delete");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("clear", "選択をクリア");
+		keys.registerAction("apply", "選択したレールを撤去");
+		body = renderer.registerParts(new Parts("body"));
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_rail_delete", error);
+		throw error;
+	}
+	SRBXStartupDiagnostics.mark("render_rail_delete", "init_complete");
 }
 function state(entity: EntityVehicle): State {
 	let s = states.get(entity);
@@ -402,3 +410,5 @@ function render(entity: EntityVehicle, pass: number, pt: number): void {
 		renderToolGui(s);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_rail_delete", "evaluated");

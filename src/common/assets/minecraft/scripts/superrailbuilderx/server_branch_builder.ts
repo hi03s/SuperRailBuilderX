@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
 import { NGTLog } from "jp.ngt.ngtlib.io";
@@ -114,3 +115,5 @@ function onUpdate(entity: EntityVehicle, executer: ScriptExecuter): void {
 		NGTOBuilderUtil.resetJsonData(d, "branchBuilderRequest");
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_branch_builder", "evaluated");

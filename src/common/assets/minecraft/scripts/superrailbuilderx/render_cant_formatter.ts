@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
 import { SRBXToolGui } from "./SRBXToolGui";
@@ -68,18 +69,27 @@ let body: Parts, cantMM: Parts;
 let cantDigits: Parts[] = [];
 
 function init(a: ModelSetVehicle, b: ModelObject): void {
-	void a;
-	void b;
-	keys = new InputManager("cant");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("apply", "カントを適用");
-	keys.registerAction("undo", "直前の適用を取り消す");
-	body = renderer.registerParts(new Parts("body"));
-	cantMM = renderer.registerParts(new Parts("cantPanel_mm"));
-	for (let i = 0; i <= 9; i++) {
-		cantDigits.push(renderer.registerParts(new Parts(`cantPanel_${i}`)));
+	SRBXStartupDiagnostics.mark("render_cant_formatter", "init_begin");
+	try {
+		void a;
+		void b;
+		keys = new InputManager("cant");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("apply", "カントを適用");
+		keys.registerAction("undo", "直前の適用を取り消す");
+		body = renderer.registerParts(new Parts("body"));
+		cantMM = renderer.registerParts(new Parts("cantPanel_mm"));
+		for (let i = 0; i <= 9; i++) {
+			cantDigits.push(
+				renderer.registerParts(new Parts(`cantPanel_${i}`)),
+			);
+		}
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_cant_formatter", error);
+		throw error;
 	}
+	SRBXStartupDiagnostics.mark("render_cant_formatter", "init_complete");
 }
 function state(entity: EntityVehicle): State {
 	let s = states.get(entity);
@@ -650,3 +660,5 @@ function render(entity: EntityVehicle, pass: number, pt: number): void {
 		renderToolGui(s);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_cant_formatter", "evaluated");

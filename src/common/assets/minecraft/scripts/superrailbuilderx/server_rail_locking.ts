@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtection } from "./SRBXRailProtection";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXToolSwitchServer } from "./SRBXToolSwitchServer";
@@ -245,3 +246,5 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		NGTOBuilderUtil.resetJsonData(dataMap, "railLockingRequest");
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_rail_locking", "evaluated");

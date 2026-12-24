@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXPlatformGeometry } from "./SRBXPlatformGeometry";
 import { SRBXToolWheel } from "./SRBXToolWheel";
@@ -84,22 +85,29 @@ let selectedLine: Parts;
 const states: WeakHashMap<EntityVehicle, CopyState> = new WeakHashMap();
 
 function init(par1: ModelSetVehicle, par2: ModelObject): void {
-	void par1;
-	void par2;
-	keys = new InputManager("platform");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("create", "組ホームを生成");
-	keys.registerAction("clear", "選択と状態をリセット");
-	keys.registerAction("spacingUp", "間隔+0.1m");
-	keys.registerAction("spacingDown", "間隔-0.1m");
-	keys.registerAction("heightUp", "高さ+1/16m");
-	keys.registerAction("heightDown", "高さ-1/16m");
-	keys.registerAction("undo", "直前の生成を取り消す");
-	body = renderer.registerParts(new Parts("body"));
-	selectCursor = renderer.registerParts(new Parts("selectCursor"));
-	selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
-	selectedLine = renderer.registerParts(new Parts("selectedLine"));
+	SRBXStartupDiagnostics.mark("render_platform_builder", "init_begin");
+	try {
+		void par1;
+		void par2;
+		keys = new InputManager("platform");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("create", "組ホームを生成");
+		keys.registerAction("clear", "選択と状態をリセット");
+		keys.registerAction("spacingUp", "間隔+0.1m");
+		keys.registerAction("spacingDown", "間隔-0.1m");
+		keys.registerAction("heightUp", "高さ+1/16m");
+		keys.registerAction("heightDown", "高さ-1/16m");
+		keys.registerAction("undo", "直前の生成を取り消す");
+		body = renderer.registerParts(new Parts("body"));
+		selectCursor = renderer.registerParts(new Parts("selectCursor"));
+		selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
+		selectedLine = renderer.registerParts(new Parts("selectedLine"));
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_platform_builder", error);
+		throw error;
+	}
+	SRBXStartupDiagnostics.mark("render_platform_builder", "init_complete");
 }
 
 function getState(entity: EntityVehicle): CopyState {
@@ -850,3 +858,5 @@ function render(
 		renderToolGui(state);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_platform_builder", "evaluated");

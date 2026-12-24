@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolWheel } from "./SRBXToolWheel";
 import { SRBXToolGui } from "./SRBXToolGui";
@@ -177,16 +178,23 @@ const loggedCandidateErrors: { [key: string]: boolean } = {};
 let lastCandidateScanDiagnostics: CandidateScanDiagnostics | null = null;
 
 function init(par1: ModelSetVehicle, par2: ModelObject): void {
-	keys = new InputManager("mover");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("apply", "移動を適用");
-	keys.registerAction("snap", "0.1mスナップ切替");
-	keys.registerAction("undo", "直前の移動を取り消す");
-	body = renderer.registerParts(new Parts("body"));
-	point = renderer.registerParts(new Parts("selectCursor"));
-	selectedPoint = renderer.registerParts(new Parts("selectedCursor"));
-	selectedLine = renderer.registerParts(new Parts("selectedLine"));
+	SRBXStartupDiagnostics.mark("render_rail_mover", "init_begin");
+	try {
+		keys = new InputManager("mover");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("apply", "移動を適用");
+		keys.registerAction("snap", "0.1mスナップ切替");
+		keys.registerAction("undo", "直前の移動を取り消す");
+		body = renderer.registerParts(new Parts("body"));
+		point = renderer.registerParts(new Parts("selectCursor"));
+		selectedPoint = renderer.registerParts(new Parts("selectedCursor"));
+		selectedLine = renderer.registerParts(new Parts("selectedLine"));
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_rail_mover", error);
+		throw error;
+	}
+	SRBXStartupDiagnostics.mark("render_rail_mover", "init_complete");
 }
 
 function getState(entity: EntityVehicle): EditorState {
@@ -1773,3 +1781,5 @@ function render(
 		renderToolGui(state);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_rail_mover", "evaluated");

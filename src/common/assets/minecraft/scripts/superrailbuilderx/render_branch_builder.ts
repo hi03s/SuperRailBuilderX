@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXVersionGuard } from "./SRBXVersionGuard";
 import { SRBXToolGui } from "./SRBXToolGui";
 import { SRBXAcceleratedRepeat } from "./SRBXAcceleratedRepeat";
@@ -83,29 +84,40 @@ let keys: InputManager,
 let markers: Parts[] = [];
 let curveDigits: Parts[] = [];
 function init(a: ModelSetVehicle, b: ModelObject): void {
-	void a;
-	void b;
-	keys = new InputManager("branch");
-	keys.registerAction("help", "ヘルプを表示");
-	keys.registerAction("exit", "ツールを終了");
-	keys.registerAction("build", "分岐レールを生成");
-	keys.registerAction("undo", "直前の生成を取り消す");
-	keys.registerAction("snap", "スナップ切替");
-	keys.registerAction("snapAngle", "スナップ角度変更");
-	keys.registerAction("radius", "曲線半径固定切替");
-	body = renderer.registerParts(new Parts("body"));
-	hoverCursor = renderer.registerParts(new Parts("selectCursor"));
-	selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
-	line = renderer.registerParts(new Parts("selectedLine"));
-	curveRadius = renderer.registerParts(new Parts("curvePanel_Radius"));
-	curveLeft = renderer.registerParts(new Parts("curvePanel_L"));
-	curveRight = renderer.registerParts(new Parts("curvePanel_R"));
-	curveMeter = renderer.registerParts(new Parts("curvePanel_m"));
-	curveInfinity = renderer.registerParts(new Parts("curvePanel_infinity"));
-	for (let i = 0; i < 8; i++)
-		markers.push(renderer.registerParts(new Parts(`marker${i}`)));
-	for (let i = 0; i <= 9; i++)
-		curveDigits.push(renderer.registerParts(new Parts(`curvePanel_${i}`)));
+	SRBXStartupDiagnostics.mark("render_branch_builder", "init_begin");
+	try {
+		void a;
+		void b;
+		keys = new InputManager("branch");
+		keys.registerAction("help", "ヘルプを表示");
+		keys.registerAction("exit", "ツールを終了");
+		keys.registerAction("build", "分岐レールを生成");
+		keys.registerAction("undo", "直前の生成を取り消す");
+		keys.registerAction("snap", "スナップ切替");
+		keys.registerAction("snapAngle", "スナップ角度変更");
+		keys.registerAction("radius", "曲線半径固定切替");
+		body = renderer.registerParts(new Parts("body"));
+		hoverCursor = renderer.registerParts(new Parts("selectCursor"));
+		selectedCursor = renderer.registerParts(new Parts("selectedCursor"));
+		line = renderer.registerParts(new Parts("selectedLine"));
+		curveRadius = renderer.registerParts(new Parts("curvePanel_Radius"));
+		curveLeft = renderer.registerParts(new Parts("curvePanel_L"));
+		curveRight = renderer.registerParts(new Parts("curvePanel_R"));
+		curveMeter = renderer.registerParts(new Parts("curvePanel_m"));
+		curveInfinity = renderer.registerParts(
+			new Parts("curvePanel_infinity"),
+		);
+		for (let i = 0; i < 8; i++)
+			markers.push(renderer.registerParts(new Parts(`marker${i}`)));
+		for (let i = 0; i <= 9; i++)
+			curveDigits.push(
+				renderer.registerParts(new Parts(`curvePanel_${i}`)),
+			);
+	} catch (error) {
+		SRBXStartupDiagnostics.failed("render_branch_builder", error);
+		throw error;
+	}
+	SRBXStartupDiagnostics.mark("render_branch_builder", "init_complete");
 }
 function getState(e: EntityVehicle): State {
 	let s = states.get(e);
@@ -1133,3 +1145,5 @@ function render(e: EntityVehicle, pass: number, pt: number): void {
 		renderToolGui(s, previewLength, previewRadius);
 	}
 }
+
+SRBXStartupDiagnostics.mark("render_branch_builder", "evaluated");

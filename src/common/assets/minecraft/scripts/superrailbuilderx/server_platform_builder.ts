@@ -1,3 +1,4 @@
+import { SRBXStartupDiagnostics } from "./SRBXStartupDiagnostics";
 import { SRBXRailProtectionSession } from "./SRBXRailProtectionSession";
 import { SRBXPlatformGeometry } from "./SRBXPlatformGeometry";
 import { TileEntityLargeRailBase } from "jp.ngt.rtm.rail";
@@ -337,3 +338,5 @@ function onUpdate(entity: EntityVehicle, scriptExecuter: ScriptExecuter): void {
 		NGTOBuilderUtil.resetJsonData(dataMap, "platformBuilderRequest");
 	}
 }
+
+SRBXStartupDiagnostics.mark("server_platform_builder", "evaluated");
