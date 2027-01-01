@@ -4,9 +4,40 @@
 
 この報告は、下記の過去の確認済み項目とは別件。開発者からCrossTie 1.0.0-Beta2への更新後、描画スクリプトがあるすべてのレールで分岐が水平方向へずれ、「SRBX対策前の状態に戻る」と報告された。上下方向のズレではない。
 
-開発者の方針によりCrossTie側へIssue報告する方向で終了する。今回、Issue投稿は行っていない。SRBX側の診断追加案は取り下げ、コード・参照ツールキット・Mod/JAR・成果物は変更していない。報告環境での実機再現と根本原因は未確定。
+初回は開発者の方針によりCrossTie側へIssue報告する方向で終了した。その後の追加ログ調査で、**今回の差し込み未実行は、SRBXが接続前の空のサーバー用モデル一覧を待ち続け、接続前に期限切れになる構造で説明できる**と判明した。CrossTie beta2自体が差し込みを常に妨げるという結論は採用しない。上流投稿は行っておらず、SRBXコード・参照ツールキット・Mod/JAR・成果物も変更していない。
 
-### 確認したこと
+### 追加ログで判明した起動待機の問題
+
+開発者が指定したクライアントの`fml-client-2.log`を読み取り専用で確認し、同じフォルダの`fml-client-1.log`と比較した。両方ともCrossTie 1.0.0-Beta2、KaizPatchX 1.10.4の起動である。生ログや個人・接続先情報は資料へ転載していない。
+
+| イベント                         | 差し込み失敗の起動 | 差し込み成功の起動（同じbeta2）          |
+| -------------------------------- | ------------------ | ---------------------------------------- |
+| モデル読込完了                   | 00:30:21           | 16:31:43                                 |
+| SRBX待機の期限切れ               | 00:40:10～13       | なし                                     |
+| サーバー接続開始／プロトコル確認 | 00:43:14／00:43:16 | 16:32:31／16:32:33                       |
+| パッチ適用                       | 実行されず         | 16:32:40、356モデル中144へ適用、failed=0 |
+
+成功時の残り212モデルは`renderRailDynamic2`を持たない対象であり、失敗数ではない。後続2エンジンの適用ではalready patched=144となり、二重適用を避けている。失敗側の`Load time:57331472600`はナノ秒差分で約57.33秒。モデル読込が10分以上続いていたという意味ではない。
+
+SRBXのKaiz compatは、約100ms間隔で最大6000回、次を確認する。
+
+1. `RTM ModelPack Load`という名前の生存スレッドがない。
+2. `ModelPackManager.getModelList("ModelRail")`が空でない。
+3. 一覧の全モデルにmodel／rendererがある。
+
+ところがKaizPatchXの`getModelList`は、`NGTUtil.isSMP()`がtrueならローカル構築済みの一覧ではなく`smpModelSetMap`を返す。クライアントのisSMPはMinecraftのisSingleplayerの否定であり、起動後のメニューでもtrueになり得る。サーバー用一覧は接続後のモデル名通知で埋まるため、**ローカルのモデル読込が完了しても、未接続なら条件2が成立しない**。この動作は公開ソースだけでなく、指定クライアントにある実KaizPatchX JARのjavapでも確認した。JARは変更していない。
+
+失敗側は接続までに約10分の上限を超え、適用処理をClient threadへ予約する前に終了した。bootstrapの失敗時はstarted=falseに戻るものの、startは描画スクリプトのinitからだけ呼ばれており、その後の通常接続だけでは自動再試行されない。このため補正前の水平ズレが残る。
+
+現行のビルド済みKaiz compatをそのまま実行する簡易試験でも、ローカル読込完了を60秒に固定し、サーバー用一覧が90秒で埋まる場合は適用、780秒で埋まる場合は600秒でタイムアウトすることを確認した。Minecraft実機再現ではないが、CrossTieのGL／高さ処理を動かさなくても同じ未適用条件が成立する。
+
+CrossTie beta1→beta2ではNashorn初期化・リソースJS変換等に変更があるが、今回の待機条件を変更・解除するコードは見つからなかった。既存のModelPackLoadSpeedMixinによる並列読込は当該差分で新設されたものではない。少なくともこのログを、高さ修正やGL変換がSRBXの注入済み補正を壊した証拠とは扱わない。
+
+SRBX側の修正方針は、モデル構築完了とサーバー接続待ちを分離し、接続待ちを構築失敗として期限切れにしないこと。接続後の再試行、またはサーバー同期前でもローカル構築済みモデルへ安全に適用できる経路を検討する。単に待機時間を延ばすだけでは再発する。今回の依頼は追加調査のため実装していない。
+
+根拠: [SRBXの待機条件](https://github.com/hi03s/SuperRailBuilderX/blob/28b13b4e9619e099467e5ba15bb98b5846b42178/src/kaizpatch/assets/minecraft/scripts/srbx_patch/platform.compat.ts)、[KaizPatchX getModelList／addModelSetName](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/rtm/modelpack/ModelPackManager.java)、[isSMP](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/ngtlib/util/NGTUtil.java)、[読込時間と完了処理](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/rtm/modelpack/ModelPackLoadThread.java)。
+
+### 初回調査で確認したこと（追加ログ取得前）
 
 - SRBXの`patch_source.ts`は、分岐の`renderRailMapDynamic`呼出し中だけ`-offsetX, 0, -offsetZ`を加える。Yは変更せず、分岐しない側の描画原点は保持する。
 - CrossTieの高さ修正は、`renderRail`から`renderRailDynamic`へ渡すYに`rp.posY - rp.blockY - 0.0625`を加える。X/Zは変更しない。この修正との**直接の同一軸の二重補正は確認できず、高さ修正だけで報告された水平ズレを説明できない**。
@@ -14,11 +45,13 @@
 - CrossTieのScriptEngine wrapperは後続eval時にGL変換を行わず、初回のscript読込時に変換する。一方、古い関数を保持する正キャッシュは見つからなかった。存在しない関数のキャッシュはeval等で消去される。
 - CrossTieの分岐動的描画キャッシュはBeta1→Beta2で当該guardファイルに変更がなかった。注入前のキャッシュが残る可能性等も、ログ・実機確認なしに根本原因としない。
 
-対象はCrossTie `1.0.0-Beta2` / `2fedeef00709a73ef9f66a41459d1f4fca5b837e`。SRBX現行ソースとKaizPatchX v1.10.4の標準描画を照合したが、報告環境のKaizPatchX版・描画Mod構成・更新後ログは今回取得していない。
+対象はCrossTie `1.0.0-Beta2` / `2fedeef00709a73ef9f66a41459d1f4fca5b837e`。初回はSRBX現行ソースとKaizPatchX v1.10.4の標準描画を照合したが、報告環境のKaizPatchX版・描画Mod構成・更新後ログは未取得だった。追加調査では上記のとおり実ログと実JARを確認した。
 
 根拠: [CrossTie高さ修正](https://github.com/suzumiyatrainer/CrossTie/blob/2fedeef00709a73ef9f66a41459d1f4fca5b837e/src/main/java/net/suzumiya/crosstie/mixins/rtm/RailSwitchHeightOffsetMixin.java)、[リソースJS変換](https://github.com/suzumiyatrainer/CrossTie/blob/2fedeef00709a73ef9f66a41459d1f4fca5b837e/src/main/java/net/suzumiya/crosstie/utils/ScriptGlRedirector.java)、[ScriptEngine wrapper](https://github.com/suzumiyatrainer/CrossTie/blob/2fedeef00709a73ef9f66a41459d1f4fca5b837e/src/main/java/net/suzumiya/crosstie/utils/CrossTieScriptEngineWrapper.java)、[動的描画guard](https://github.com/suzumiyatrainer/CrossTie/blob/2fedeef00709a73ef9f66a41459d1f4fca5b837e/src/main/java/net/suzumiya/crosstie/mixins/rtm/RailPartsRendererScriptGuardMixin.java)。
 
-### Issue報告用の要点
+### 初回のIssue報告案（追加ログにより前提を変更）
+
+以下は追加ログ取得前の案。現在は起動後未接続のまま約10分経つ条件と、SRBX側の待機判定を先に扱う。CrossTie beta2の確定不具合としてこの案をそのまま報告しない。
 
 件名案: **CrossTie 1.0.0-Beta2更新後、SRBXの分岐レール水平オフセット補正が効かなくなる**
 
