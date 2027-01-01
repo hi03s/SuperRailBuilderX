@@ -1,5 +1,15 @@
 # 2027年1月の作業履歴
 
+## 2027-01-02 ローカルCodex: 長時間未接続時の分岐描画補正を修正
+
+- 開発者から早期接続では正常描画するとの実機結果と、SRBX側の修正依頼を受領。開始記録`350addd`を独立コミットとしてpush後に実装した。
+- Kaiz compatの構築完了判定・パッチ対象取得を、接続前に空になるSMP一覧からローカルのallModelSetMap／ModelRailへ変更。公開getterがないため対象Fieldだけを反射で取得してキャッシュし、一覧は都度スナップショット化する。AEは既にローカル登録を使用するため変更していない。ワールド・チャンク・既設レールの走査、Mod/JAR・参照ツールキットの変更はない。
+- モデル読込スレッド終了・対象のmodel／renderer構築確認と、真の構築停止時の上限は維持。接続を待つ必要がなく、メニューでの滞在時間に左右されず補正する。反射失敗は既存のbootstrapエラー経路へ返してログに残し、接続依存の一覧へ黙って戻さない。取得時にはlocal rail registryの件数を記録する。
+- `pnpm test:rail-patch`へKaiz起動待機回帰を追加。修正前のdistではサーバー側一覧の一部モデルしか得られず新回帰が失敗することを確認した。修正後は即時接続／13分後接続／未接続でも60秒のローカル構築時点で適用、30分後も同じ描画器を取得、クライアントスレッド予約、反射Fieldのキャッシュ、真の構築停止時の上限、反射失敗時のガードを確認した。
+- Java 8u504／Nashornで、private Field取得・Java Map走査・描画器取得を実行する相互運用試験に成功。4ターゲットのビルド、test:rail-patch、test:appleextended、test:runtime-dispatch、startup_loading回帰、変更分の整形・差分確認が成功。既存全21テスト群やMinecraft実機は今回再実行していない。既知のJitPack制約がある型生成も再試行せず、生成済み型を使用した。
+- 同梱readmeと実装／調査資料を更新。開発ZIP`artifacts/SuperRailBuilderX-1.1.2.zip`を更新し、177ファイル／449695 bytes、SHA-256 `cd84a0b12c77fec288326f733cf8e021febdde4f2ce9b968e744c7933f3a0236`。全ファイルのdist一致、readmeのソース一致、340 include参照の実在、ローカル取得コードの同梱、XCF／TS／JAR／class非同梱を確認した。配布候補v1.1.2 ZIPと任意KaizパッチJARは既存SHAから変わっていない。リリース操作なし。
+- 実機確認は、最新開発ZIPで再起動→メニューで15分以上待機→接続し、分岐の水平位置とlocal rail registry／completedログを確認する。早期接続・再接続・シングルでも確認し、再発時は起動からのlatest.logまたはfml-client-latest.logをlogs/へ。元ログや外部クライアント、稼働サーバーは変更していない。
+
 ## 2027-01-02 ローカルCodex: 追加ログから分岐描画パッチの起動待機条件を特定
 
 - 開始記録`f8b9a68`をpush後、提示されたbootstrap timeoutをCrossTie Beta1／Beta2差分、SRBX Kaiz compat、KaizPatchX 1.10.4のモデル読込処理へ追跡した。開発者指定のクライアントログを読み取り、同じフォルダの隣接ログも比較した。外部クライアント・稼働サーバー・元ログ・JARは変更していない。

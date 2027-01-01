@@ -4,7 +4,19 @@
 
 この報告は、下記の過去の確認済み項目とは別件。開発者からCrossTie 1.0.0-Beta2への更新後、描画スクリプトがあるすべてのレールで分岐が水平方向へずれ、「SRBX対策前の状態に戻る」と報告された。上下方向のズレではない。
 
-初回は開発者の方針によりCrossTie側へIssue報告する方向で終了した。その後の追加ログ調査で、**今回の差し込み未実行は、SRBXが接続前の空のサーバー用モデル一覧を待ち続け、接続前に期限切れになる構造で説明できる**と判明した。CrossTie beta2自体が差し込みを常に妨げるという結論は採用しない。上流投稿は行っておらず、SRBXコード・参照ツールキット・Mod/JAR・成果物も変更していない。
+初回は開発者の方針によりCrossTie側へIssue報告する方向で終了した。その後の追加ログ調査で、**今回の差し込み未実行は、SRBXが接続前の空のサーバー用モデル一覧を待ち続け、接続前に期限切れになる構造で説明できる**と判明した。CrossTie beta2自体が差し込みを常に妨げるという結論は採用しない。開発者から早期接続で正常描画になることも確認され、SRBX側の修正を実施した。上流投稿・参照ツールキット・Mod/JARの変更は行っていない。
+
+### 2027-01-02 SRBX側の修正
+
+Kaiz compatの構築完了判定とパッチ対象取得を、接続状況で切り替わる`getModelList`から、ローカルの`allModelSetMap`のModelRail一覧へ変更した。接続前でも描画器はローカルの同じモデルに属するため、構築後に適用した補正は後から接続しても保持される。AEは既にローカル一覧を使用しており、変更していない。
+
+Kaizには当該一覧の公開getterがないため、モデル管理クラスのprivateフィールドを読み取る。Fieldの解決はキャッシュするが、モデル一覧は取得時にスナップショットを作る。対象はローカルのレールモデル登録だけで、ワールド・チャンク・既設レールを走査しない。フィールド取得に失敗した場合は既存のbootstrap失敗経路へ返してログに残し、SMP一覧へ黙って戻さない。
+
+モデル読込スレッドの終了と全対象の描画器構築は従来どおり確認し、本当に構築が終わらない場合の上限は維持する。未接続で過ごす時間を延長・無限待機させる対応ではない。対象取得時に`[SRBX rail patch] local rail registry: models=...`を出し、既存の`completed`ログで適用結果を確認する。
+
+回帰では、即時接続・13分後の接続・未接続のすべてで、ローカル構築60秒時点に適用されること、30分後も同じエンジンを取得すること、接続先の一覧が一部モデルだけでも全ローカル描画器を取得することを確認した。真の読込停止時の上限、反射アクセス失敗時の安全な終了も確認した。さらにJava 8/Nashornで実Class／Field／Mapを用いる取得・走査を検証し、4ターゲットのビルド、描画パッチ・AE・環境切替回帰が成功。Minecraft実機は未検証。
+
+実機では最新開発ZIPで、起動後メニューに15分以上留まってから接続し、以前ずれた分岐の水平位置を確認する。早期接続、別サーバーへの再接続、シングルプレイでも同じ描画を確認する。再発時は起動からの`latest.log`または`fml-client-latest.log`を`logs/`へ提出し、`[SRBX rail patch]`のlocal rail registry／completed／bootstrap unavailableと接続時刻を照合する。
 
 ### 追加ログで判明した起動待機の問題
 
@@ -33,7 +45,7 @@ SRBXのKaiz compatは、約100ms間隔で最大6000回、次を確認する。
 
 CrossTie beta1→beta2ではNashorn初期化・リソースJS変換等に変更があるが、今回の待機条件を変更・解除するコードは見つからなかった。既存のModelPackLoadSpeedMixinによる並列読込は当該差分で新設されたものではない。少なくともこのログを、高さ修正やGL変換がSRBXの注入済み補正を壊した証拠とは扱わない。
 
-SRBX側の修正方針は、モデル構築完了とサーバー接続待ちを分離し、接続待ちを構築失敗として期限切れにしないこと。接続後の再試行、またはサーバー同期前でもローカル構築済みモデルへ安全に適用できる経路を検討する。単に待機時間を延ばすだけでは再発する。今回の依頼は追加調査のため実装していない。
+追加調査時には、モデル構築完了とサーバー接続待ちを分離し、接続待ちを構築失敗として期限切れにしない方針を残した。その後の実装では、上記のとおりサーバー同期前のローカルモデルを取得する方式を採用した。単に待機時間を延ばす変更は行っていない。
 
 根拠: [SRBXの待機条件](https://github.com/hi03s/SuperRailBuilderX/blob/28b13b4e9619e099467e5ba15bb98b5846b42178/src/kaizpatch/assets/minecraft/scripts/srbx_patch/platform.compat.ts)、[KaizPatchX getModelList／addModelSetName](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/rtm/modelpack/ModelPackManager.java)、[isSMP](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/ngtlib/util/NGTUtil.java)、[読込時間と完了処理](https://github.com/Kai-Z-JP/KaizPatchX/blob/v1.10.4/src/main/java/jp/ngt/rtm/modelpack/ModelPackLoadThread.java)。
 

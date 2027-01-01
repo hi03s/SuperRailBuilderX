@@ -93,6 +93,8 @@ B用のテクスチャを使用し、モデルは`builder1.mqo`を共用しま�
 
 KaizPatchX / AppleExtended同梱の`LibRenderRail.js`は、自由配置された分岐根元の水平オフセットを外側の描画変換と`renderRailMapDynamic`内で二重加算する。このためRailMapと台車追従が正しくても、分岐の根元から中央までだけ描画がずれる。SRBXはレールパック自体を変更せず、builder1の`init()`を起点にモデル構築完了を待ち、各レール描画ScriptEngineの`renderRailDynamic2`へruntime compatibility patchを一度だけ適用する。補正は分岐可動部を描く`renderRailMapDynamic`の実行中だけに限定し、中央から終端側の`renderRailMapStatic`には適用しない。通常RTM 1.7.10 / 1.12.2ではこのpatchを起動しない。
 
+Kaiz／AEの起動時描画補正は、接続先のSMP一覧ではなくローカルモデル登録を使用します。Kaizは公開getterがないため`allModelSetMap`のFieldをキャッシュし、ModelRailの値をスナップショット化します。起動後の未接続時間に依存せず構築完了後に適用し、ワールドやチャンクは走査しません。レールモデル取得の実行回帰は`pnpm test:rail-patch`、Java 8/Nashorn相互運用は`node tests/srbx_patch/kaizpatch_bootstrap.test.cjs <JDK 8 home>`で確認できます。
+
 ## 渡り線生成
 
 クライアントは`render_builder1.ts`の専用モードと`SRBXCrossoverClient.ts`、形状計画は`SRBXCrossoverPlan.ts`、サーバー窓口は`server_crossover_builder.ts`です。

@@ -12,6 +12,8 @@ type RailPatchTarget = {
 };
 
 export class SRBXPatchPlatform {
+	private static localModelsField: java.lang.reflect.Field = null;
+
 	static isSupported(): boolean {
 		return true;
 	}
@@ -51,10 +53,12 @@ export class SRBXPatchPlatform {
 	}
 
 	static getRailPatchTargets(): RailPatchTarget[] {
-		const list = ModelPackManager.INSTANCE.getModelList("ModelRail");
+		const sets = this.getLocalRailModels();
+		NGTLog.debug(
+			`[SRBX rail patch] local rail registry: models=${sets.length}`,
+		);
 		const targets: RailPatchTarget[] = [];
-		for (let index = 0; index < list.size(); index++) {
-			const set = list.get(index) as ModelSetRailClient;
+		for (const set of sets) {
 			const config = set.getConfig();
 			const model = set.model;
 			const renderer = model ? model.renderer : null;
@@ -69,6 +73,28 @@ export class SRBXPatchPlatform {
 			});
 		}
 		return targets;
+	}
+
+	private static getLocalRailModels(): ModelSetRailClient[] {
+		// getModelList switches to the SMP allowlist even on the main menu.
+		// Renderer engines belong to the local registry, which is populated
+		// independently of connecting to a server. Kaiz exposes no public getter.
+		if (!this.localModelsField) {
+			const field =
+				ModelPackManager.class.getDeclaredField("allModelSetMap");
+			field.setAccessible(true);
+			this.localModelsField = field;
+		}
+		const registry = this.localModelsField.get(
+			ModelPackManager.INSTANCE,
+		) as java.util.Map<string, java.util.Map<string, ModelSetRailClient>>;
+		const rails = registry ? registry.get("ModelRail") : null;
+		if (!rails)
+			throw new Error("KaizPatchX local ModelRail registry unavailable");
+		const sets: ModelSetRailClient[] = [];
+		const iterator = rails.values().iterator();
+		while (iterator.hasNext()) sets.push(iterator.next());
+		return sets;
 	}
 
 	static loadExcludeJson(): string {
@@ -90,10 +116,9 @@ export class SRBXPatchPlatform {
 				return false;
 		}
 
-		const list = ModelPackManager.INSTANCE.getModelList("ModelRail");
-		if (list.isEmpty()) return false;
-		for (let index = 0; index < list.size(); index++) {
-			const set = list.get(index) as ModelSetRailClient;
+		const sets = this.getLocalRailModels();
+		if (sets.length === 0) return false;
+		for (const set of sets) {
 			if (!set || !set.model || !set.model.renderer) return false;
 		}
 		return true;
