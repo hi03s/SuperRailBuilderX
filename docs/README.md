@@ -15,6 +15,7 @@
 - [現在の状態・残件](CODEX_HANDOFF.md)
 - [正式リリース手順](development/releasing.md)
 - [AEターゲット](development/appleextended-target.md)
+- [RTMR・RTMUへのSRBX／NGTOBuilder2移植調査](research/modern-rtm-port-investigation.md)
 - [専用サーバーのSideOnly型解決とSRBX回避](research/dedicated-server-side-api.md)
 - [クライアント・サーバーのSRBX版照合](development/client-server-version-guard.md)
 - [渡り線生成失敗後のクライアントクラッシュ](research/crossover-client-result-crash.md)

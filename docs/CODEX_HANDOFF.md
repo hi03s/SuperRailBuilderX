@@ -1,9 +1,10 @@
 # 開発者とローカルCodexの引継ぎ帳
 
-最終更新: 2026-12-24（ローカルCodex、main）
+最終更新: 2027-01-01（ローカルCodex、main）
 
 ## 現在の状態
 
+- RTMR v0.3.11-beta／RTMU v1.1.1とNGTOBuilder2 v2.4.1の移植調査を完了。RTMRは既存AE経路でPoC、RTMUはGUI・ホスト・論理レール・保護、NGTO側ではBlockState配置／Undo・biome更新が主要課題。実機・実装は未実施。[調査資料](research/modern-rtm-port-investigation.md)。
 - SRBX **1.1.2（protocol 6）**。KaizPatchX 1.10.4+ / AppleExtended v2.5.4+、11ツール、rtm-ts 0.12.0未改変の4ターゲット構成。クライアント・サーバーは同じ1.1.2パックへ揃える。
 - **2026-12-12、開発者の指示により従来の優先確認事項はすべて確認済み。** マルチプレイ撤去、生成時の長時間停止/全走査廃止、Kaiz/AEのカント道床同期、終端道床残留を含む。今回新規報告された自動保護欠落だけを別途修正し、実機確認待ちとする。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 開発用`artifacts/SuperRailBuilderX-1.1.2.zip`はIssue #6の予防対策・起動診断入り（177ファイル/448936 bytes、340 include参照、全件dist/readme一致、XCF/JAR/class/TS非同梱）。既存配布候補`artifacts/SuperRailBuilderX-v1.1.2.zip`（176ファイル/446515 bytes）と任意KaizパッチJARは変更していない。今回リリース操作なし。
@@ -16,7 +17,7 @@
 
 ## 作業中
 
-- 2027-01-01 ローカルCodex: RTMR（1.20.1）/RTMU（1.21.1）の公開実装とSRBXを比較し、移植に必要な改修・制約・対応順序を調査する。今回は調査資料のみ更新する。
+- 作業なし。
 
 ## 優先確認事項
 
@@ -38,6 +39,7 @@
 
 ## 直近の完了
 
+- 2027-01-01 ローカルCodex: RTMR／RTMUへのSRBX・NGTOBuilder2移植要件を固定版の公開ソースで比較し、具体的なAPI不足と段階的な検証手順を記録。文書のみ、ビルド・成果物変更なし。[1月履歴](history/CODEX_HISTORY_2027-01.md)。
 - 2026-12-24 ローカルCodex: 正常ログとの比較でNGTO2.4.0同居・診断版起動完了を確認。公開版/診断版差、JVM設定、追加Mod/パックの切り分け順を記録。文書のみ、成果物は変更なし。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-24 ローカルCodex: Issue #6の添付ログとAE読込処理を調査。原因未確定のため、先行キー名解決の遅延と起動診断を実装し、4build/全21テスト群・開発ZIP照合成功。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
 - 2026-12-20 ローカルCodex: 1.1.2の版・本文・成果物を準備し、4build/全21テスト群・任意パッチ検証成功。`v1.1.2`の[Draft生成Actions](https://github.com/hi03s/SuperRailBuilderX/actions/workflows/release.yml?query=branch%3Av1.1.2)はタグpush後の起動確認で作業を終了する。[12月履歴](history/CODEX_HISTORY_2026-12.md)。
